@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "source_id": "src_example_0001",
+  "title": "Example public-domain text",
+  "creator": "Example Author",
+  "origin": {
+    "kind": "url",
+    "locator": "https://example.org/source",
+    "retrieved_at": "2026-12-04T00:00:00Z"
+  },
+  "language": "en",
+  "license": {
+    "identifier": "UNKNOWN",
+    "url": null,
+    "terms_summary": "Rights review has not been completed."
+  },
+  "rights_review": {
+    "status": "review_required",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "evidence": ""
+  },
+  "original_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "split": "train",
+  "notes": "Illustrative schema fixture only; not an approved source."
+}
