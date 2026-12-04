@@ -53,8 +53,8 @@ class RustSourceBoundaryTests(unittest.TestCase):
         self.assertEqual(violations, [])
 
     def test_symlinked_rust_file_is_rejected(self) -> None:
-        target = self.root / "actual.rs"
-        target.write_text("", encoding="utf-8")
+        target = self.root / "actual.txt"
+        target.write_text("not Rust source", encoding="utf-8")
         link = self.root / "ethos.rs"
         try:
             link.symlink_to(target)
