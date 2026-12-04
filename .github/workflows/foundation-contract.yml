@@ -10,6 +10,7 @@ on:
       - "rust-toolchain"
       - "rust-toolchain.toml"
       - "spec/brain/v1/**"
+      - "ethos/brain/foundation/v1/**"
       - "tools/**"
       - ".github/workflows/foundation-contract.yml"
   pull_request:
@@ -21,6 +22,7 @@ on:
       - "rust-toolchain"
       - "rust-toolchain.toml"
       - "spec/brain/v1/**"
+      - "ethos/brain/foundation/v1/**"
       - "tools/**"
       - ".github/workflows/foundation-contract.yml"
   workflow_dispatch:
@@ -46,6 +48,49 @@ jobs:
         run: python -m compileall -q tools
       - name: Validate schemas, fixtures, and validator mechanics
         run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Validate staged candidate foundation (exports disabled)
+        shell: bash
+        run: |
+          set +e
+          python tools/validate_foundation.py ethos/brain/foundation/v1 > "$RUNNER_TEMP/foundation-readiness.json" 2>&1
+          validation_status=$?
+          cat "$RUNNER_TEMP/foundation-readiness.json"
+          if [[ "$validation_status" -ne 0 ]]; then
+            exit "$validation_status"
+          fi
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("ethos/brain/foundation/v1")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          report = json.loads(Path(os.environ["RUNNER_TEMP"], "foundation-readiness.json").read_text(encoding="utf-8"))
+          errors = report.get("counts", {}).get("errors", 0)
+          if manifest.get("status") != "candidate":
+              raise SystemExit("Candidate CI must not accept a manifest outside candidate status.")
+          if report.get("result") != "ready_for_review" or errors != 0:
+              raise SystemExit(f"Candidate must be ready_for_review with zero errors; got {report.get('result')} and {errors} errors.")
+          artifacts = report.get("artifacts", [])
+          if artifacts:
+              raise SystemExit("Candidate validation unexpectedly reports training export artifacts.")
+
+          counts = report.get("counts", {})
+          warnings = counts.get("warnings", 0)
+          lines = [
+              "## Ethos English foundation v1 — candidate validation",
+              "",
+              f"- Result: **{report['result']}**",
+              f"- Sources / documents / examples: {counts.get('sources', 0)} / {counts.get('documents', 0)} / {counts.get('examples', 0)}",
+              f"- Validation errors: {errors}",
+              f"- Pending-review / runtime warnings: {warnings}",
+              "- Training exports: none (export-writing flag was not supplied)",
+              "- Approval: candidate only; this CI run does not approve rights or content.",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines))
+          PY
       - name: Compile and test canonical Rust source when present
         shell: bash
         run: |
