@@ -63,6 +63,12 @@ class SplitAndPathTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             foundation.expected_source_split("src_1", "salt", 9500, 9000)
 
+    def test_noncanonical_path_separators_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with self.assertRaises(foundation.DataFormatError):
+                foundation._safe_path(root, "folder//file.jsonl")
+
     def test_path_traversal_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -96,6 +102,8 @@ class SchemaTests(unittest.TestCase):
             "document": "document.example.json",
             "example": "example.example.json",
             "readiness": "readiness-report.example.json",
+            "duplicate": "duplicate-report.example.json",
+            "exclusion": "exclusion-report.example.json",
         }
         for schema_name, fixture_name in mapping.items():
             with self.subTest(fixture=fixture_name):
