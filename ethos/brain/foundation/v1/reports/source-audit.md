@@ -32,3 +32,54 @@ Sources: [official mirror directory entry](https://gutenberg.pglaf.org/1/11/) an
 - Exact normalized-document SHA-256 matches: 0.
 - Five-word-shingle 64-bit SimHash candidates at similarity >= 0.90: 0.
 - This is an automated producer-side screen only. All document duplicate-review fields remain `review_required`.
+
+## Additional official-source version and identifier findings
+
+The following checks were made against the retained raw-file headers and current Project Gutenberg catalogue or official PGLAF mirror listings on 2026-12-04. A byte-count difference proves only that two files are not byte-identical; it does not establish that the literary body text differs. Catalogue date/version mismatches are review signals, not byte comparisons.
+
+### Further official mirror size mismatches
+
+| eBook | Retained candidate file | Official PGLAF listing | Difference | Finding |
+|---:|---:|---:|---:|---|
+| 11 | 174,311 bytes | 151,191 bytes (11-0.txt, listing dated 2025-06-27) | 23,120 bytes | Not byte-identical; already recorded above. |
+| 16 | 288,760 bytes | 262,846 bytes (16-0.txt, listing dated 2025-10-11) | 25,914 bytes | Not byte-identical. Candidate header says last updated 2021-02-15; current catalogue says last updated 2025-10-11. |
+| 46 | 162,383 bytes | 181,890 bytes (46-0.txt, listing dated 2021-11-13) | 19,507 bytes | Not byte-identical. The retained candidate starts at the work's title and omits the standard Project Gutenberg preamble; the official file contains the preamble and start marker. |
+
+Official directory/file references:
+- #11: https://gutenberg.pglaf.org/1/11/ and https://gutenberg.pglaf.org/1/11/11-0.txt
+- #16: https://gutenberg.pglaf.org/1/16/ and https://gutenberg.pglaf.org/1/16/16-0.txt
+- #46: https://gutenberg.pglaf.org/4/46/ and https://gutenberg.pglaf.org/4/46/46-0.txt
+
+The exact retained hashes remain valid for the third-party mirror artifacts only. No complete body-text diff or official-file SHA-256 comparison was performed for these sources.
+
+### eBook identifier mismatch: retained #27805 is recorded as #289
+
+The candidate record src_pg_000289 and its path sources/raw/src_pg_000289.txt are attributed to Project Gutenberg eBook #289. However, the retained raw file's own header identifies The Wind in the Willows, release date January 14, 2009, eBook #27805, and illustrator Paul Bransom. The official #289 catalogue says there is an improved edition at eBook #27805; the #27805 catalogue metadata matches the retained file's header. This is an identifier/source-record mismatch, not merely a header-size discrepancy. The source record, manifest references and split must remain unapproved until an independent reviewer decides whether to replace the raw source with the actual #289 text or deliberately re-key the corpus entry to #27805 and recompute dependent IDs, provenance, documents and examples. Do not perform that migration as a review shortcut.
+
+Catalogue references:
+- https://www.gutenberg.org/ebooks/289
+- https://www.gutenberg.org/ebooks/27805
+
+### Additional catalogue metadata discrepancies to reconcile
+
+The retained third-party headers do not consistently reflect the current official catalogue metadata:
+
+| eBook | Retained raw header | Current official catalogue observation | Review implication |
+|---:|---|---|---|
+| 16 | Last updated 2021-02-15 | Last updated 2025-10-11 | Version is stale relative to current official edition. |
+| 35 | Last updated 2020-10-22 | Last updated 2026-06-16 | Version is stale relative to current official edition. |
+| 43 | Last updated 2023-05-22 | Last updated 2026-05-12 | Version is stale relative to current official edition. |
+| 844 | Release date 2006-08-29 | Catalogue release date 1997-03-01 | Release metadata conflicts; establish which official text and edition the mirror represents. |
+| 1065 | Last updated 2024-10-29 | Last updated 2026-09-30 | Version is stale relative to current official catalogue. |
+| 1952 | Last updated 2021-01-04 | Last updated 2026-09-16 | Version is stale relative to current official edition. |
+| 2945 | Last updated 2008-12-01 | Last updated 2013-02-01 | Version is stale relative to current official edition. |
+
+These date observations are not proof of body-text differences, and no byte-level official comparison is claimed for #35, #43, #844, #1065, #1952 or #2945. The reviewer must compare the exact official file to the retained artifact and determine whether any discrepancy is limited to wrappers/metadata or changes the work, edition, transcription or scope.
+
+### Review disposition
+
+- Keep all ten source rights statuses at review_required; no source, document, example or manifest approval is implied by this audit.
+- Treat #11, #16 and #46 as confirmed non-byte-identical to the currently listed official PGLAF files.
+- Treat #289/#27805 as a blocking source-identifier mismatch requiring an explicit independent disposition and, if re-keyed, a fully traceable corpus migration.
+- Reconcile the official current version and exact file for every remaining source; update source provenance only after the authoritative artifact has been captured and hash-verified.
+- No retained raw source, source record, document, example, split, manifest, approval status, export, tokenizer or model state was modified by this audit.
