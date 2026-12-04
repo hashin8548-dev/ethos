@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "cluster_id": "dup_example_0001",
+  "left_document_id": "doc_example_0001",
+  "right_document_id": "doc_example_0002",
+  "kind": "near",
+  "decision": "review_required",
+  "similarity_method": "character_ngram",
+  "similarity_score": 0.87,
+  "canonical_document_id": null,
+  "reviewer_id": null,
+  "reviewed_at": null,
+  "rationale": "Illustrative candidate pair; independent review has not occurred."
+}
