@@ -22,5 +22,11 @@
   },
   "original_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "split": "test",
-  "notes": "Illustrative schema fixture only; not an approved source."
+  "notes": "Illustrative schema fixture only; not an approved source.",
+  "original_artifact": {
+    "retained": false,
+    "relative_path": null,
+    "media_type": null,
+    "byte_count": null
+  }
 }
