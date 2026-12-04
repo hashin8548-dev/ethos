@@ -3,7 +3,7 @@
   "example_id": "ex_example_0001",
   "document_id": "doc_example_0001",
   "source_id": "src_example_0001",
-  "split": "train",
+  "split": "test",
   "sequence_index": 0,
   "start_byte": 0,
   "end_byte": 34,
