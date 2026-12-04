@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "document_id": "doc_example_0001",
+  "source_id": "src_example_0001",
+  "title": "Example language text",
+  "language": "en",
+  "genre": "prose",
+  "content": "Hello, world!\\nWelcome to language.",
+  "normalization": {
+    "encoding": "UTF-8",
+    "unicode_normalization": "NFC",
+    "line_ending": "LF",
+    "transformations": []
+  },
+  "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "review": {
+    "status": "candidate",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "notes": "Not reviewed."
+  },
+  "scope_review": {
+    "status": "review_required",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "rationale": "Illustrative fixture; scope has not been reviewed."
+  },
+  "duplicate_review": {
+    "status": "review_required",
+    "duplicate_kind": null,
+    "canonical_document_id": null,
+    "reviewer_id": null,
+    "reviewed_at": null
+  }
+}
