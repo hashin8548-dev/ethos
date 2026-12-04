@@ -14,7 +14,8 @@
     "license",
     "rights_review",
     "original_sha256",
-    "split"
+    "split",
+    "original_artifact"
   ],
   "properties": {
     "schema_version": {
@@ -108,6 +109,97 @@
     },
     "notes": {
       "type": "string"
+    },
+    "original_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retained",
+        "relative_path",
+        "media_type",
+        "byte_count"
+      ],
+      "properties": {
+        "retained": {
+          "type": "boolean"
+        },
+        "relative_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "media_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "byte_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "retained": {
+                "const": true
+              }
+            },
+            "required": [
+              "retained"
+            ]
+          },
+          "then": {
+            "properties": {
+              "relative_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "media_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "byte_count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "retained": {
+                "const": false
+              }
+            },
+            "required": [
+              "retained"
+            ]
+          },
+          "then": {
+            "properties": {
+              "relative_path": {
+                "type": "null"
+              },
+              "media_type": {
+                "type": "null"
+              },
+              "byte_count": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "$defs": {
