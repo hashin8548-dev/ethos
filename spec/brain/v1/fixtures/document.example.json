@@ -5,7 +5,7 @@
   "title": "Example language text",
   "language": "en",
   "genre": "prose",
-  "content": "Hello, world!\\nWelcome to language.",
+  "content": "Hello, world!\nWelcome to language.",
   "normalization": {
     "encoding": "UTF-8",
     "unicode_normalization": "NFC",
