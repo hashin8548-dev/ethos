@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "foundation_id": "english-foundation-v1",
+  "status": "candidate",
+  "scope": "english-language",
+  "objective": "Acquire general English-language competence from original human-authored text.",
+  "format": {
+    "record_format": "jsonl",
+    "encoding": "UTF-8",
+    "unicode_normalization": "NFC",
+    "line_ending": "LF",
+    "bom": false
+  },
+  "policy": {
+    "human_authored_only": true,
+    "synthetic_general_llm_text": false,
+    "pretrained_model_artifacts": false,
+    "private_personal_data": false,
+    "specialist_domain_curriculum": false
+  },
+  "split_policy": {
+    "strategy": "source-disjoint",
+    "algorithm": "sha256-bucket-v1",
+    "salt": "ethos-english-foundation-v1",
+    "bucket_count": 10000,
+    "train_end_exclusive": 9000,
+    "validation_end_exclusive": 9500
+  },
+  "shards": {
+    "source_shards": [],
+    "document_shards": [],
+    "example_shards": []
+  },
+  "counts": {
+    "sources": 0,
+    "documents": 0,
+    "examples": 0,
+    "normalized_text_bytes": 0
+  },
+  "approval": {
+    "status": "not_reviewed",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "evidence": ""
+  }
+}
