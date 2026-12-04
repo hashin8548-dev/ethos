@@ -1,13 +1,28 @@
 # Ethos English foundation v1 — candidate corpus
 
-Candidate-only dataset staged in the repository-local path explicitly requested by the maintainer. Normative record formats remain defined in `spec/brain/v1/`; run the reference validator with this directory as the dataset root.
+Candidate-only dataset staged in the repository-local path explicitly requested by the maintainer. Normative record formats remain defined in `spec/brain/v1/`; the reference validator uses this directory as its dataset root.
 
 Inventory: 10 sources, 10 documents, 225 paragraph/stanza-aligned examples, 1,710,575 normalized UTF-8 bytes.
 Source splits: train 8, validation 1, test 1; example splits: train 168, validation 33, test 24.
 
-The retained raw artifacts are exact UTF-8 files from pinned third-party GitHub mirrors of Project Gutenberg works. Hashes refer to those captured mirror bytes; they are not byte-verified against official Project Gutenberg downloads. Rights remain `review_required` and non-U.S. jurisdictional review is pending.
+## Official validation
 
-`reports/readiness.json` is absent because the official validator has not run. No exports are present. No training or model-state mutation was performed.
+The reference validator ran in GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47380727239) on commit `74d2c2377503ec521164f20de98ecce2d3a3b3a0`.
+
+- Result: `ready_for_review`
+- Errors: 0
+- Warnings: 270 (independent review gates, missing exports, and external test-isolation limitation)
+- Schema, shard hashes/counts, record references, source-disjoint splits, document/example hashes, UTF-8 byte boundaries, duplicate reports and canonical shard inventory all passed.
+- No trusted-reviewer allowlist was supplied; none of the pending reviews was approved.
+- The official validator generated `reports/readiness.json` inside the CI working tree and printed it in the run logs. The timestamped report is not committed; rerun the validator to regenerate it for the current corpus revision.
+
+## Provenance and review status
+
+The retained raw artifacts are exact UTF-8 files from pinned third-party GitHub mirrors of Project Gutenberg works. Hashes identify those captured mirror bytes; they have not been byte-verified against official Project Gutenberg downloads. All ten rights reviews remain `review_required`. Independent Philippine territorial copyright, author-term, edition, source-chain and redistribution review remains pending. The A Christmas Carol mirror omits the usual Project Gutenberg start/license preamble and requires particular attention.
+
+The 10-source pilot has only one validation source and one test source; it is not statistically robust. Keep the test split sealed from training, tokenizer fitting, curriculum/model selection and hyperparameter selection.
+
+No training exports are present or were generated. Candidate review is not approval and does not authorize training. No model weights, optimizer/checkpoint, tokenizer, neural memory or experience state was touched.
 
 Run from the repository root:
 
