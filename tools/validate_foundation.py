@@ -639,13 +639,15 @@ class Audit:
             path = _safe_path(self.root, relative)
             rows = strict_jsonl_loads(path.read_bytes(), relative, allow_empty=True)
             valid_rows: list[dict[str, Any]] = []
+            before_errors = len(self.errors)
             for index, row in enumerate(rows, start=1):
                 row["_schema_valid"] = self.validate_schema(
                     schema_name, row, f"{relative}:{index}"
                 )
                 if row["_schema_valid"]:
                     valid_rows.append(row)
-            self.check(f"report:{relative}", "pass", "Report JSONL parsed and schema-checked.", len(rows))
+            status = "fail" if len(self.errors) > before_errors else "pass"
+            self.check(f"report:{relative}", status, "Report JSONL parsed and schema-checked.", len(rows))
             return valid_rows
             return rows
         except FileNotFoundError:
@@ -659,6 +661,8 @@ class Audit:
     def check_reports(self) -> None:
         duplicates = self.check_report_jsonl("reports/duplicates.jsonl", "duplicate")
         exclusions = self.check_report_jsonl("reports/exclusions.jsonl", "exclusion")
+        seen_pairs: set[tuple[str, str]] = set()
+        seen_clusters: set[str] = set()
         for row in duplicates:
             if row.get("_schema_valid") is False:
                 continue
@@ -668,6 +672,14 @@ class Audit:
                 continue
             left = row["left_document_id"]
             right = row["right_document_id"]
+            pair_key = tuple(sorted((left, right)))
+            cluster_id = row["cluster_id"]
+            if pair_key in seen_pairs or cluster_id in seen_clusters:
+                self.issue("error", "DUPLICATE_REPORT_ROW_REPEATED",
+                           "Duplicate-pair record or cluster_id is repeated.",
+                           "reports/duplicates.jsonl", "document", left)
+            seen_pairs.add(pair_key)
+            seen_clusters.add(cluster_id)
             left_doc = self.document_by_id.get(left)
             right_doc = self.document_by_id.get(right)
             if left == right or left_doc is None or right_doc is None:
@@ -689,6 +701,12 @@ class Audit:
                            "reports/duplicates.jsonl", "document", str(left))
                 continue
             if row["decision"] == "confirmed_duplicate":
+                left_split = self.source_by_id[left_doc["source_id"]]["split"]
+                right_split = self.source_by_id[right_doc["source_id"]]["split"]
+                if left_split != right_split:
+                    self.issue("error", "DUPLICATE_REPORT_CROSS_SPLIT",
+                               "A confirmed duplicate pair cannot span dataset splits.",
+                               "reports/duplicates.jsonl", "document", left)
                 canonical = row.get("canonical_document_id")
                 duplicate_id = right if canonical == left else left if canonical == right else None
                 if duplicate_id is None:
@@ -697,16 +715,35 @@ class Audit:
                                "reports/duplicates.jsonl", "document", str(left))
                     continue
                 duplicate_review = self.document_by_id[duplicate_id].get("duplicate_review", {})
+                canonical_review = self.document_by_id[canonical].get("duplicate_review", {})
                 if duplicate_review.get("status") != "duplicate" or duplicate_review.get("canonical_document_id") != canonical:
                     self.issue("error", "DUPLICATE_PAIR_DISPOSITION_MISMATCH",
                                "Pair decision conflicts with the document duplicate disposition.",
                                "reports/duplicates.jsonl", "document", duplicate_id)
+                if canonical_review.get("status") != "unique":
+                    self.issue("error", "DUPLICATE_CANONICAL_NOT_UNIQUE",
+                               "The canonical document in a duplicate pair must be marked unique.",
+                               "reports/duplicates.jsonl", "document", canonical)
             else:
                 for doc_id in (left, right):
                     if self.document_by_id[doc_id].get("duplicate_review", {}).get("status") != "unique":
                         self.issue("error", "DISTINCT_PAIR_DISPOSITION_MISMATCH",
                                    "A pair marked distinct must have unique document dispositions.",
                                    "reports/duplicates.jsonl", "document", doc_id)
+        for document_id, document in self.document_by_id.items():
+            duplicate_review = document.get("duplicate_review", {})
+            if duplicate_review.get("status") == "duplicate":
+                canonical = duplicate_review.get("canonical_document_id")
+                represented = any(
+                    row.get("decision") == "confirmed_duplicate"
+                    and document_id in (row.get("left_document_id"), row.get("right_document_id"))
+                    and row.get("canonical_document_id") == canonical
+                    for row in duplicates
+                )
+                if not represented:
+                    self.issue("error", "DUPLICATE_DISPOSITION_MISSING_REPORT",
+                               "Document marked duplicate has no matching confirmed duplicate-pair report.",
+                               "reports/duplicates.jsonl", "document", document_id)
         for row in exclusions:
             if row.get("_schema_valid") is False:
                 continue
