@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hashin8548-dev/ethos/blob/main/spec/brain/v1/schemas/brain-manifest.schema.json",
+  "title": "Ethos English foundation manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "foundation_id",
+    "status",
+    "scope",
+    "objective",
+    "format",
+    "policy",
+    "split_policy",
+    "shards",
+    "counts",
+    "approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "foundation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "ready_for_review",
+        "approved",
+        "rejected"
+      ]
+    },
+    "scope": {
+      "const": "english-language"
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_format",
+        "encoding",
+        "unicode_normalization",
+        "line_ending",
+        "bom"
+      ],
+      "properties": {
+        "record_format": {
+          "const": "jsonl"
+        },
+        "encoding": {
+          "const": "UTF-8"
+        },
+        "unicode_normalization": {
+          "const": "NFC"
+        },
+        "line_ending": {
+          "const": "LF"
+        },
+        "bom": {
+          "const": false
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_authored_only",
+        "synthetic_general_llm_text",
+        "pretrained_model_artifacts",
+        "private_personal_data",
+        "specialist_domain_curriculum"
+      ],
+      "properties": {
+        "human_authored_only": {
+          "const": true
+        },
+        "synthetic_general_llm_text": {
+          "const": false
+        },
+        "pretrained_model_artifacts": {
+          "const": false
+        },
+        "private_personal_data": {
+          "const": false
+        },
+        "specialist_domain_curriculum": {
+          "const": false
+        }
+      }
+    },
+    "split_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "algorithm",
+        "salt",
+        "bucket_count",
+        "train_end_exclusive",
+        "validation_end_exclusive"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "source-disjoint"
+        },
+        "algorithm": {
+          "const": "sha256-bucket-v1"
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bucket_count": {
+          "const": 10000
+        },
+        "train_end_exclusive": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9998
+        },
+        "validation_end_exclusive": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 9999
+        }
+      }
+    },
+    "shards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_shards",
+        "document_shards",
+        "example_shards"
+      ],
+      "properties": {
+        "source_shards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shard"
+          }
+        },
+        "document_shards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shard"
+          }
+        },
+        "example_shards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exampleShard"
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "documents",
+        "examples",
+        "normalized_text_bytes"
+      ],
+      "properties": {
+        "sources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "examples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "normalized_text_bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewer_id",
+        "reviewed_at",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_reviewed",
+            "approved",
+            "rejected"
+          ]
+        },
+        "reviewer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reviewer_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "shard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "record_count",
+        "byte_count",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.jsonl$"
+        },
+        "record_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "exampleShard": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/shard"
+        },
+        {
+          "type": "object",
+          "required": [
+            "split"
+          ],
+          "properties": {
+            "split": {
+              "type": "string",
+              "enum": [
+                "train",
+                "validation",
+                "test"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
