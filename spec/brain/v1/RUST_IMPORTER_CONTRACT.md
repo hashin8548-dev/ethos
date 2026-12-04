@@ -43,16 +43,16 @@ Import is a two-phase operation. The first phase must complete before any code p
 
 1. Resolve the external brain root and the exact `foundation/v1/` root. Read the manifest as bytes and compute its SHA-256.
 2. Strictly parse the manifest and validate every field against the supported v1 contract. Reject unsupported schema versions, unknown required semantics, duplicate JSON object keys, non-finite numbers, malformed UTF-8, a BOM, CR line endings, missing final LF, blank JSONL records, and malformed JSON.
-3. Validate every declared path before opening it. Paths must be relative, canonical, traversal-free, contained by the foundation root, and free of symlinks. Reject unlisted canonical shards and missing declared shards.
+3. Validate every declared path before opening it. Paths must be relative, canonical, traversal-free, contained by the foundation root, and free of symlinks or platform-equivalent reparse points. Use directory-handle-relative, no-follow file opens (or an equivalent platform-safe primitive) so a path cannot be swapped to a symlink between validation and opening. If the platform cannot provide a safe containment guarantee, fail closed. Reject unlisted canonical shards and missing declared shards.
 4. Resolve the trusted reviewer allowlist outside the dataset root. Validate its structure and role assignments. Never accept a reviewer allowlist supplied from inside the corpus itself.
 5. Create a fresh staging directory in the external brain on the same filesystem as its final immutable-snapshot destination. The staging path must be unique and must not overwrite an existing corpus, model, checkpoint, optimizer, tokenizer, neural-memory, or experience file.
 6. Copy the manifest, reviewer allowlist snapshot, every declared canonical source/document/example shard, duplicate/exclusion reports, and any retained original artifacts into staging while hashing the copied bytes. Compare every copied byte count and SHA-256 with its declaration. Validate from the staged copy, not from the mutable producer directory, to close the preflight/use time-of-check-to-time-of-use gap.
-7. Parse and validate all staged records. Enforce unique IDs, referential integrity, record counts, normalized document hashes, source original-artifact hashes where retained, example slice hashes and UTF-8 boundaries, source split derivation, split inheritance, review authority, and exact-duplicate canonical dispositions. Reconcile duplicate and exclusion reports.
+7. Parse and validate all staged records. Enforce unique IDs, referential integrity, record counts, normalized document hashes, source original-artifact hashes where retained, example slice hashes and UTF-8 boundaries, source split derivation, split inheritance, review authority, and exact-duplicate canonical dispositions. Reconcile duplicate and exclusion reports. Stream large JSONL shards and documents; do not load the entire corpus or duplicate full document text for each example into memory. Use checked arithmetic for all declared counts, offsets, and byte totals. Apply explicit configurable limits for manifest size, shard count, shard size, record size, and total staged bytes; exceeding a limit must fail with a precise diagnostic rather than truncate.
 8. Check directory inventory and every path again against the staged snapshot. The staged snapshot must be self-contained; later training must not fall back to reading mutable producer paths.
 9. On any failure, mark the import blocked, close handles, and remove only the staging directory created by this import attempt. Preserve all pre-existing brain/model state. Emit a machine-readable error report outside model state where possible.
 10. On success, flush staged files and directory metadata, then atomically publish the snapshot by renaming the staging directory into an immutable, content-addressed location keyed by the manifest SHA-256. If that destination already exists, verify it byte-for-byte and reuse it; never overwrite it.
 
-A proposed derived location is `ethos.brain/imports/foundation/<manifest_sha256>/`. This is runtime cache/snapshot data, not a new canonical corpus and not model state. If a different location is selected, preserve the same containment, immutability, and atomic-publication properties.
+A proposed derived location is `ethos.brain/imports/foundation/<manifest_sha256>/<reviewer_allowlist_sha256>/`. Both hashes participate in the snapshot identity: the same manifest evaluated against a changed trust allowlist is a distinct admission decision. This is runtime cache/snapshot data, not a new canonical corpus and not model state. If a different location is selected, preserve the same containment, immutability, and atomic-publication properties.
 
 ### Phase B — expose read-only dataset views
 
@@ -64,7 +64,7 @@ Only after Phase A succeeds may the importer return a validated snapshot handle.
 - reviewer-allowlist digest and reviewer identities/roles used;
 - the exact immutable snapshot location.
 
-The snapshot handle exposes three distinct read-only dataset views. It does not expose mutable model, optimizer, tokenizer, checkpoint, RNG, or neural-memory references.
+The snapshot handle exposes read-only train and validation views, plus a sealed-test capability that cannot yield test examples until the freeze gate in Section 6 succeeds. It does not expose mutable model, optimizer, tokenizer, checkpoint, RNG, or neural-memory references.
 
 The corpus import operation itself must not modify any model/training state. Publishing the verified corpus snapshot is the only successful side effect of the import phase.
 
