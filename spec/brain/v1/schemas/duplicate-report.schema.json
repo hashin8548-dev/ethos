@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hashin8548-dev/ethos/blob/main/spec/brain/v1/schemas/duplicate-report.schema.json",
+  "title": "Ethos foundation duplicate-pair review v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "cluster_id",
+    "left_document_id",
+    "right_document_id",
+    "kind",
+    "decision",
+    "similarity_method",
+    "similarity_score",
+    "canonical_document_id",
+    "reviewer_id",
+    "reviewed_at",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "cluster_id": {
+      "type": "string",
+      "pattern": "^dup_[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "left_document_id": {
+      "type": "string",
+      "pattern": "^doc_[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "right_document_id": {
+      "type": "string",
+      "pattern": "^doc_[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "near"
+      ]
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "confirmed_duplicate",
+        "distinct",
+        "review_required"
+      ]
+    },
+    "similarity_method": {
+      "type": "string",
+      "enum": [
+        "sha256",
+        "simhash",
+        "character_ngram",
+        "manual"
+      ]
+    },
+    "similarity_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "canonical_document_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^doc_[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "reviewer_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "confirmed_duplicate",
+              "distinct"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "reviewer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "confirmed_duplicate"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "canonical_document_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "distinct"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "canonical_document_id": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "review_required"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "reviewer_id": {
+            "type": "null"
+          },
+          "reviewed_at": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
