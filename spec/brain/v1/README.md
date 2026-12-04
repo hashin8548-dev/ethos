@@ -128,7 +128,7 @@ It must check, at minimum:
 2. UTF-8/BOM/LF/final-newline rules and strict JSON parsing (including duplicate-key rejection).
 3. Unique IDs, valid source/document/example references, and no unreferenced or missing canonical shards.
 4. Every declared record count, byte count, and SHA-256 against the actual file.
-5. Source original hashes when source artifacts are retained; retained-artifact path, media type, and byte-count checks; normalized document hashes; UTF-8 byte boundaries and example-slice hashes. A non-retained original must be reported as a provenance-verification limitation.
+5. Source original hashes when source artifacts are retained; retained-artifact path containment (relative to the foundation root, under `sources/raw/`), media type, exact byte count, and source SHA-256 checks; normalized document hashes; UTF-8 byte boundaries and example-slice hashes. A non-retained original must be reported as a provenance-verification limitation.
 6. The deterministic source split calculation and exact split inheritance from source to document to example.
 7. Rights, document, scope, duplicate, and example review gates; a `candidate` record is never training-eligible.
 8. Duplicate/near-duplicate leakage across splits; duplicate reports and exclusions are reconciled.
