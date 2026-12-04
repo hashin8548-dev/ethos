@@ -22,6 +22,7 @@ ethos.brain/
         readiness.json
         duplicates.jsonl
         exclusions.jsonl
+        READY_FOR_REVIEW.md
       exports/
         byte-v1/
           train.txt
@@ -65,7 +66,7 @@ Schemas are in `schemas/`. Shape examples are in `fixtures/`; fixture hashes and
 
 A source is not eligible merely because it has a URL or a license string. The source record must identify its origin, retrieval time, original-byte SHA-256, license basis, and rights review.
 
-Allowed rights states are `review_required`, `approved`, and `rejected`. Unknown or ambiguous rights remain `review_required`; they must never be auto-approved. Only a designated project maintainer/reviewer may mark rights approved. The producer that gathers material must not approve its own work. The `reviewer_id`, `reviewed_at`, and non-empty evidence fields are mandatory for an approval. An `approved` source may not use the `UNKNOWN` license identifier.
+Allowed rights states are `review_required`, `approved`, and `rejected`. Unknown or ambiguous rights remain `review_required`; they must never be auto-approved. Only a designated project maintainer/reviewer may mark rights approved. The producer that gathers material must not approve its own work. The `reviewer_id`, `reviewed_at`, and non-empty evidence fields are mandatory for an approval. An `approved` source may not use the `UNKNOWN` license identifier. The importer must resolve reviewer IDs against a configured trusted-reviewer allowlist; a string in a record is not proof of authority.
 
 Document review and scope review are separate from rights review. A document is importable only when:
 1. its source rights review is approved;
@@ -133,6 +134,7 @@ It must check, at minimum:
 9. English-language and foundation-scope checks, with human review for ambiguous or specialist-dominant material.
 10. Export reproducibility: regenerating each split produces byte-identical export and index files.
 11. Test-split isolation and explicit reporting that no test records were used for training or model selection.
+12. Reviewer identity against a configured trusted-reviewer allowlist; arbitrary producer-supplied reviewer IDs do not confer approval.
 
 Schema validity alone is not approval. An approved manifest requires independent maintainer approval after all checks pass. The validator must never convert missing evidence or an unknown license into approval.
 
