@@ -61,6 +61,7 @@ jobs:
           python - <<'PY'
           import json
           import os
+          from collections import Counter
           from pathlib import Path
 
           root = Path("ethos/brain/foundation/v1")
@@ -77,6 +78,8 @@ jobs:
 
           counts = report.get("counts", {})
           warnings = counts.get("warnings", 0)
+          warning_codes = Counter(item.get("code", "UNKNOWN") for item in report.get("warnings", []))
+          warning_types = Counter(item.get("record_type", "dataset") for item in report.get("warnings", []))
           lines = [
               "## Ethos English foundation v1 — candidate validation",
               "",
@@ -87,7 +90,17 @@ jobs:
               "- Training exports: none (export-writing flag was not supplied)",
               "- Approval: candidate only; this CI run does not approve rights or content.",
               "",
+              "### Warning categories",
           ]
+          lines.extend(f"- {code}: {amount}" for code, amount in sorted(warning_codes.items()))
+          lines.extend(["", "### Affected record types"])
+          lines.extend(f"- {record_type}: {amount}" for record_type, amount in sorted(warning_types.items()))
+          lines.extend([
+              "",
+              "- Independent reviewer checklist: https://github.com/hashin8548-dev/ethos/issues/2",
+              "- Known source discrepancy: eBook #11 mirror byte-count mismatch; see the source audit and issue #2.",
+              "",
+          ])
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines))
           PY
