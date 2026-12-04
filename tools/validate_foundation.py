@@ -958,7 +958,23 @@ class Audit:
             self.issue("warning", "MANIFEST_APPROVAL_PENDING",
                        "Manifest is not independently approved by a trusted manifest reviewer.",
                        "manifest.json", "manifest")
-        self.write_and_check_exports(write_exports, manifest)
+        can_write_exports = (
+            write_exports
+            and manifest.get("status") == "approved"
+            and self.approval_complete
+            and not self.errors
+            and bool(sources)
+            and bool(documents)
+            and bool(examples)
+        )
+        if write_exports and not can_write_exports:
+            self.issue(
+                "warning",
+                "EXPORT_WRITE_BLOCKED",
+                "Exports were not written because the complete dataset has not passed all trusted review and validation gates.",
+                "exports/byte-v1/",
+            )
+        self.write_and_check_exports(can_write_exports, manifest)
         test_split_check = (
             "Dataset source and example partitions are checked for train/validation/test membership. "
             "Historical training consumption cannot be established from corpus files alone; the trainer "
