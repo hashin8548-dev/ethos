@@ -83,3 +83,14 @@ These date observations are not proof of body-text differences, and no byte-leve
 - Treat #289/#27805 as a blocking source-identifier mismatch requiring an explicit independent disposition and, if re-keyed, a fully traceable corpus migration.
 - Reconcile the official current version and exact file for every remaining source; update source provenance only after the authoritative artifact has been captured and hash-verified.
 - No retained raw source, source record, document, example, split, manifest, approval status, export, tokenizer or model state was modified by this audit.
+
+### Downstream corpus lineage affected by the #289/#27805 mismatch
+
+A direct parse of the current committed document and all three example shards shows the identifier defect propagates into the candidate records:
+
+- One normalized document: doc_pg_000289_001, with source_id src_pg_000289.
+- Forty-two examples reference that document/source. All 42 are assigned to train; none are in validation or test.
+- All 42 example-quality reviews remain candidate/pending, not approved.
+- The document shard and example shards parse as JSONL; this check confirms reference lineage, not that the source identifier is accurate or that the underlying edition is suitable.
+
+If the source is replaced or re-keyed, the reviewer/producer must regenerate and validate the source record, raw provenance/hash, document and normalized hash, all 42 example spans/hashes/IDs, and any affected shard hashes/counts and split derivations. Keep these records unapproved until that reconciliation is complete.
