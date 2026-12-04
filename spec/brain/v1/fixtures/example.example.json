@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "example_id": "ex_example_0001",
+  "document_id": "doc_example_0001",
+  "source_id": "src_example_0001",
+  "split": "train",
+  "sequence_index": 0,
+  "start_byte": 0,
+  "end_byte": 35,
+  "language": "en",
+  "genre": "prose",
+  "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "quality_review": {
+    "status": "candidate",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "notes": "Illustrative fixture; not training-eligible."
+  }
+}
