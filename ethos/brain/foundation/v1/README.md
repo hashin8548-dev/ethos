@@ -18,6 +18,8 @@ The reference validator ran in GitHub Actions [run #34](https://github.com/hashi
 
 ## Provenance and review status
 
+**A concrete official-mirror mismatch has been found for eBook #11.** The official Project Gutenberg-hosted mirror index lists `/1/11/11-0.txt` at 151,191 bytes, while this corpus retains 174,311 bytes from a third-party GitHub mirror. These cannot be byte-identical; the official mirror file begins with a different header. The retained SHA-256 identifies only the third-party mirror artifact. This source requires human reconciliation of edition/version and exact text before approval. See [source-audit.md](reports/source-audit.md).
+
 The retained raw artifacts are exact UTF-8 files from pinned third-party GitHub mirrors of Project Gutenberg works. Hashes identify those captured mirror bytes; they have not been byte-verified against official Project Gutenberg downloads. All ten rights reviews remain `review_required`. Independent Philippine territorial copyright, author-term, edition, source-chain and redistribution review remains pending. The A Christmas Carol mirror omits the usual Project Gutenberg start/license preamble and requires particular attention.
 
 The 10-source pilot has only one validation source and one test source; it is not statistically robust. Keep the test split sealed from training, tokenizer fitting, curriculum/model selection and hyperparameter selection.
