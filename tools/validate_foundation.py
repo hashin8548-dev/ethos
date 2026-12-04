@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
 import unicodedata
@@ -19,7 +18,7 @@ from typing import Any
 
 try:
     from jsonschema import Draft202012Validator, FormatChecker
-    from jsonschema.exceptions import SchemaError, ValidationError
+    from jsonschema.exceptions import SchemaError
 except ImportError as exc:  # pragma: no cover - exercised by CLI install check
     raise SystemExit(
         "Missing dependency. Install with: "
@@ -35,6 +34,8 @@ SCHEMA_FILES = {
     "document": "document.schema.json",
     "example": "example.schema.json",
     "readiness": "readiness-report.schema.json",
+    "duplicate": "duplicate-report.schema.json",
+    "exclusion": "exclusion-report.schema.json",
 }
 SPLITS = ("train", "validation", "test")
 REVIEW_ROLES = ("rights", "document", "scope", "duplicate", "example", "manifest")
@@ -128,7 +129,7 @@ def _safe_path(root: Path, relative: str) -> Path:
     if "\\" in relative:
         raise DataFormatError(f"backslash path separator is forbidden: {relative!r}")
     pure = PurePosixPath(relative)
-    if pure.is_absolute() or any(part in ("", ".", "..") for part in pure.parts):
+    if pure.is_absolute() or pure.as_posix() != relative or any(part in ("", ".", "..") for part in pure.parts):
         raise DataFormatError(f"path must be relative and traversal-free: {relative!r}")
     root_real = root.resolve(strict=True)
     candidate = root.joinpath(*pure.parts)
@@ -303,8 +304,10 @@ class Audit:
                         "document": "document_id",
                         "example": "example_id",
                     }[record_type])
-                    self.validate_schema(record_type, row, f"{relative}:{row_index}",
-                                          record_type, record_id if isinstance(record_id, str) else None)
+                    row["_schema_valid"] = self.validate_schema(
+                        record_type, row, f"{relative}:{row_index}",
+                        record_type, record_id if isinstance(record_id, str) else None
+                    )
                     row["_dataset_path"] = relative
                     if record_type == "example" and row.get("split") != entry.get("split"):
                         self.issue("error", "EXAMPLE_SHARD_SPLIT_MISMATCH",
@@ -340,9 +343,10 @@ class Audit:
             if path.is_symlink() or not path.is_file():
                 raise DataFormatError("manifest.json must be a regular file")
             manifest = strict_json_loads(path.read_bytes(), str(path))
-            self.validate_schema("manifest", manifest, "manifest.json", "manifest", None)
             if not isinstance(manifest, dict):
                 raise DataFormatError("manifest root must be an object")
+            if not self.validate_schema("manifest", manifest, "manifest.json", "manifest", None):
+                return None
             return manifest
         except (OSError, DataFormatError) as exc:
             self.issue("error", "MANIFEST_INVALID", str(exc), "manifest.json", "manifest")
@@ -354,6 +358,8 @@ class Audit:
         train_end = split_policy.get("train_end_exclusive", -1)
         validation_end = split_policy.get("validation_end_exclusive", -1)
         for row in rows:
+            if row.get("_schema_valid") is False:
+                continue
             source_id = row.get("source_id")
             if not isinstance(source_id, str):
                 continue
@@ -406,6 +412,8 @@ class Audit:
 
     def check_document_records(self, rows: list[dict[str, Any]]) -> None:
         for row in rows:
+            if row.get("_schema_valid") is False:
+                continue
             document_id = row.get("document_id")
             source_id = row.get("source_id")
             if not isinstance(document_id, str):
@@ -469,6 +477,8 @@ class Audit:
         sequence_indexes: dict[str, set[int]] = {}
         span_ranges: dict[str, list[tuple[int, int, int]]] = {}
         for row in rows:
+            if row.get("_schema_valid") is False:
+                continue
             example_id = row.get("example_id")
             document_id = row.get("document_id")
             source_id = row.get("source_id")
@@ -583,16 +593,13 @@ class Audit:
                    "Exact normalized-content duplicates were checked for cross-split leakage.",
                    len(self.document_by_id))
 
-    def check_report_jsonl(self, relative: str, required_fields: tuple[str, ...]) -> list[dict[str, Any]]:
+    def check_report_jsonl(self, relative: str, schema_name: str) -> list[dict[str, Any]]:
         try:
             path = _safe_path(self.root, relative)
             rows = strict_jsonl_loads(path.read_bytes(), relative, allow_empty=True)
             for index, row in enumerate(rows, start=1):
-                missing = [field for field in required_fields if field not in row]
-                if missing:
-                    self.issue("error", "REPORT_ROW_INVALID",
-                               f"{relative}:{index} missing fields: {', '.join(missing)}", relative)
-            self.check(f"report:{relative}", "pass", "Report JSONL parsed.", len(rows))
+                self.validate_schema(schema_name, row, f"{relative}:{index}")
+            self.check(f"report:{relative}", "pass", "Report JSONL parsed and schema-checked.", len(rows))
             return rows
         except FileNotFoundError:
             self.pending_reviews = True
@@ -603,32 +610,83 @@ class Audit:
         return []
 
     def check_reports(self) -> None:
-        duplicates = self.check_report_jsonl(
-            "reports/duplicates.jsonl",
-            ("schema_version", "left_document_id", "right_document_id", "kind", "decision"),
-        )
-        self.check_report_jsonl(
-            "reports/exclusions.jsonl",
-            ("schema_version", "record_type", "record_id", "reason_code", "rationale"),
-        )
+        duplicates = self.check_report_jsonl("reports/duplicates.jsonl", "duplicate")
+        exclusions = self.check_report_jsonl("reports/exclusions.jsonl", "exclusion")
         for row in duplicates:
-            left = row.get("left_document_id")
-            right = row.get("right_document_id")
-            if left not in self.document_by_id or right not in self.document_by_id:
+            if not all(field in row for field in (
+                "left_document_id", "right_document_id", "kind", "decision"
+            )):
+                continue
+            left = row["left_document_id"]
+            right = row["right_document_id"]
+            left_doc = self.document_by_id.get(left)
+            right_doc = self.document_by_id.get(right)
+            if left == right or left_doc is None or right_doc is None:
                 self.issue("error", "DUPLICATE_REPORT_REFERENCE",
-                           "Duplicate report references an unknown document.", "reports/duplicates.jsonl", "document")
-            if row.get("kind") not in ("exact", "near"):
-                self.issue("error", "DUPLICATE_REPORT_KIND",
-                           "Duplicate report kind must be exact or near.", "reports/duplicates.jsonl")
-            if row.get("decision") == "confirmed_duplicate":
-                reviewer = row.get("reviewer_id")
-                if not isinstance(reviewer, str) or "duplicate" not in self.trusted.get(reviewer, set()):
-                    self.issue("error", "UNTRUSTED_DUPLICATE_REPORT_REVIEWER",
-                               "Confirmed duplicate report lacks an authorized duplicate reviewer.",
+                           "Duplicate report must reference two distinct existing documents.",
+                           "reports/duplicates.jsonl", "document", str(left))
+                continue
+            if row["decision"] == "review_required":
+                self.pending_reviews = True
+                self.approval_complete = False
+                self.issue("warning", "DUPLICATE_PAIR_REVIEW_PENDING",
+                           "A duplicate pair remains unresolved.",
+                           "reports/duplicates.jsonl", "document", str(left))
+                continue
+            reviewer = row.get("reviewer_id")
+            if not isinstance(reviewer, str) or "duplicate" not in self.trusted.get(reviewer, set()):
+                self.issue("error", "UNTRUSTED_DUPLICATE_REPORT_REVIEWER",
+                           "Resolved duplicate-pair report lacks an authorized duplicate reviewer.",
+                           "reports/duplicates.jsonl", "document", str(left))
+                continue
+            if row["decision"] == "confirmed_duplicate":
+                canonical = row.get("canonical_document_id")
+                duplicate_id = right if canonical == left else left if canonical == right else None
+                if duplicate_id is None:
+                    self.issue("error", "DUPLICATE_CANONICAL_INVALID",
+                               "Canonical document must be one of the pair members.",
                                "reports/duplicates.jsonl", "document", str(left))
+                    continue
+                duplicate_review = self.document_by_id[duplicate_id].get("duplicate_review", {})
+                if duplicate_review.get("status") != "duplicate" or duplicate_review.get("canonical_document_id") != canonical:
+                    self.issue("error", "DUPLICATE_PAIR_DISPOSITION_MISMATCH",
+                               "Pair decision conflicts with the document duplicate disposition.",
+                               "reports/duplicates.jsonl", "document", duplicate_id)
+            else:
+                for doc_id in (left, right):
+                    if self.document_by_id[doc_id].get("duplicate_review", {}).get("status") != "unique":
+                        self.issue("error", "DISTINCT_PAIR_DISPOSITION_MISMATCH",
+                                   "A pair marked distinct must have unique document dispositions.",
+                                   "reports/duplicates.jsonl", "document", doc_id)
+        for row in exclusions:
+            record_type = row.get("record_type")
+            record_id = row.get("record_id")
+            if record_type not in ("source", "document", "example") or not isinstance(record_id, str):
+                continue
+            if record_type == "source" and record_id in self.source_by_id:
+                self.issue("warning", "EXCLUDED_SOURCE_IN_CANONICAL_DATA",
+                           "Exclusion report references a source still present in canonical source records.",
+                           "reports/exclusions.jsonl", "source", record_id)
+            if record_type == "document" and record_id in self.document_by_id:
+                self.issue("warning", "EXCLUDED_DOCUMENT_IN_CANONICAL_DATA",
+                           "Exclusion report references a document still present in canonical document records.",
+                           "reports/exclusions.jsonl", "document", record_id)
+            if record_type == "example" and any(item.get("example_id") == record_id for item in self.example_rows):
+                self.issue("warning", "EXCLUDED_EXAMPLE_IN_CANONICAL_DATA",
+                           "Exclusion report references an example still present in canonical example records.",
+                           "reports/exclusions.jsonl", "example", record_id)
+            reviewer = row.get("reviewer_id")
+            if not isinstance(reviewer, str) or not (self.trusted.get(reviewer, set()) & {"rights", "scope", "duplicate", "document", "example"}):
+                self.issue("error", "UNTRUSTED_EXCLUSION_REVIEWER",
+                           "Exclusion report lacks a trusted reviewer identity.",
+                           "reports/exclusions.jsonl", record_type, record_id)
         self.check("duplicate-reports", "pass" if not any(
-            item["code"].startswith("DUPLICATE_REPORT") for item in self.errors
-        ) else "fail", "Duplicate report references and reviewer authority checked.", len(duplicates))
+            item["code"].startswith(("DUPLICATE_REPORT", "DUPLICATE_CANONICAL", "DUPLICATE_PAIR", "DISTINCT_PAIR", "UNTRUSTED_DUPLICATE"))
+            for item in self.errors
+        ) else "fail", "Duplicate report references, dispositions, and reviewer authority checked.", len(duplicates))
+        self.check("exclusion-reports", "pass" if not any(
+            item["code"] == "UNTRUSTED_EXCLUSION_REVIEWER" for item in self.errors
+        ) else "fail", "Exclusion report references and reviewer authority checked.", len(exclusions))
 
     def load_unlisted_shards_check(self) -> None:
         expected = self.shard_paths
