@@ -116,6 +116,49 @@ class SchemaTests(unittest.TestCase):
                 self.assertEqual(errors, [], "\n".join(error.message for error in errors))
 
 
+    def test_same_split_exact_duplicates_require_one_canonical(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            audit = foundation.Audit(Path(temp), SCHEMA_DIR, trusted={})
+            digest = "a" * 64
+            audit.source_by_id["src_a"] = {"source_id": "src_a", "split": "train"}
+            audit.document_by_id = {
+                "doc_a": {
+                    "source_id": "src_a",
+                    "content_sha256": digest,
+                    "duplicate_review": {"status": "unique", "canonical_document_id": None},
+                },
+                "doc_b": {
+                    "source_id": "src_a",
+                    "content_sha256": digest,
+                    "duplicate_review": {"status": "unique", "canonical_document_id": None},
+                },
+            }
+            audit.check_exact_duplicate_leakage()
+            self.assertIn(
+                "EXACT_DUPLICATE_DISPOSITION_INVALID",
+                {issue["code"] for issue in audit.errors},
+            )
+
+    def test_same_split_exact_duplicate_with_canonical_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            audit = foundation.Audit(Path(temp), SCHEMA_DIR, trusted={})
+            digest = "b" * 64
+            audit.source_by_id["src_a"] = {"source_id": "src_a", "split": "train"}
+            audit.document_by_id = {
+                "doc_a": {
+                    "source_id": "src_a",
+                    "content_sha256": digest,
+                    "duplicate_review": {"status": "unique", "canonical_document_id": None},
+                },
+                "doc_b": {
+                    "source_id": "src_a",
+                    "content_sha256": digest,
+                    "duplicate_review": {"status": "duplicate", "canonical_document_id": "doc_a"},
+                },
+            }
+            audit.check_exact_duplicate_leakage()
+            self.assertEqual(audit.errors, [])
+
 class ExportTests(unittest.TestCase):
     def test_export_is_deterministic_and_indexes_byte_offsets(self) -> None:
         trusted = {
