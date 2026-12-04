@@ -161,7 +161,8 @@
             "properties": {
               "relative_path": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^sources/raw/src_[A-Za-z0-9][A-Za-z0-9._-]{0,127}\\.[A-Za-z0-9]{1,12}$"
               },
               "media_type": {
                 "type": "string",
@@ -169,7 +170,7 @@
               },
               "byte_count": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 1
               }
             }
           }
