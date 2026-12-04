@@ -171,7 +171,7 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(first["test"], (b"", b""))
 
 
-def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> None:
+def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False, approved: bool = False) -> None:
     root.mkdir(parents=True, exist_ok=True)
     sources = []
     documents = []
@@ -190,15 +190,15 @@ def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> Non
             },
             "language": "en",
             "license": {
-                "identifier": "UNKNOWN",
+                "identifier": "CC0-1.0" if approved else "UNKNOWN",
                 "url": None,
-                "terms_summary": "Candidate fixture; rights review is pending.",
+                "terms_summary": "Test-only rights assertion." if approved else "Candidate fixture; rights review is pending.",
             },
             "rights_review": {
-                "status": "review_required",
-                "reviewer_id": None,
-                "reviewed_at": None,
-                "evidence": "",
+                "status": "approved" if approved else "review_required",
+                "reviewer_id": "reviewer-rights" if approved else None,
+                "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
+                "evidence": "Test-only independent rights review." if approved else "",
             },
             "original_sha256": "0" * 64,
             "original_artifact": {
@@ -229,23 +229,23 @@ def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> Non
             },
             "content_sha256": foundation.sha256_bytes(encoded),
             "review": {
-                "status": "candidate",
-                "reviewer_id": None,
-                "reviewed_at": None,
-                "notes": "Candidate fixture.",
+                "status": "approved" if approved else "candidate",
+                "reviewer_id": "reviewer-document" if approved else None,
+                "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
+                "notes": "Test-only independent document review." if approved else "Candidate fixture.",
             },
             "scope_review": {
-                "status": "review_required",
-                "reviewer_id": None,
-                "reviewed_at": None,
-                "rationale": "Candidate fixture.",
+                "status": "in_scope" if approved else "review_required",
+                "reviewer_id": "reviewer-scope" if approved else None,
+                "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
+                "rationale": "Ordinary English-language prose." if approved else "Candidate fixture.",
             },
             "duplicate_review": {
-                "status": "review_required",
+                "status": "unique" if approved else "review_required",
                 "duplicate_kind": None,
                 "canonical_document_id": None,
-                "reviewer_id": None,
-                "reviewed_at": None,
+                "reviewer_id": "reviewer-duplicate" if approved else None,
+                "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
             },
         })
         start = 1 if corrupt_utf8_offset and index == 0 else 0
@@ -262,10 +262,10 @@ def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> Non
             "genre": "prose",
             "text_sha256": foundation.sha256_bytes(encoded[start:]),
             "quality_review": {
-                "status": "candidate",
-                "reviewer_id": None,
-                "reviewed_at": None,
-                "notes": "Candidate fixture.",
+                "status": "approved" if approved else "candidate",
+                "reviewer_id": "reviewer-example" if approved else None,
+                "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
+                "notes": "Test-only independent example review." if approved else "Candidate fixture.",
             },
         })
 
@@ -292,7 +292,7 @@ def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> Non
     manifest = {
         "schema_version": 1,
         "foundation_id": "english-foundation-v1",
-        "status": "candidate",
+        "status": "approved" if approved else "candidate",
         "scope": "english-language",
         "objective": "Acquire English-language competence.",
         "format": {
@@ -329,10 +329,10 @@ def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> Non
             "normalized_text_bytes": sum(len(row["content"].encode("utf-8")) for row in documents),
         },
         "approval": {
-            "status": "not_reviewed",
-            "reviewer_id": None,
-            "reviewed_at": None,
-            "evidence": "",
+            "status": "approved" if approved else "not_reviewed",
+            "reviewer_id": "reviewer-manifest" if approved else None,
+            "reviewed_at": "2026-12-04T00:00:00Z" if approved else None,
+            "evidence": "Test-only independent manifest approval." if approved else "",
         },
     }
     (root / "manifest.json").write_text(
@@ -358,6 +358,31 @@ class DatasetIntegrationTests(unittest.TestCase):
             self.assertEqual(report["counts"]["sources"], 3)
             self.assertEqual(report["counts"]["documents"], 3)
             self.assertEqual(report["counts"]["examples"], 3)
+
+    def test_independently_approved_dataset_generates_three_exports(self) -> None:
+        trusted = {
+            "reviewer-rights": {"rights"},
+            "reviewer-document": {"document"},
+            "reviewer-scope": {"scope"},
+            "reviewer-duplicate": {"duplicate"},
+            "reviewer-example": {"example"},
+            "reviewer-manifest": {"manifest"},
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "foundation" / "v1"
+            make_candidate_dataset(root, approved=True)
+            audit = foundation.Audit(root, SCHEMA_DIR, trusted=trusted)
+            report = audit.run(write_exports=True)
+            self.assertEqual(report["result"], "approved")
+            self.assertEqual(report["errors"], [])
+            self.assertEqual(len(report["artifacts"]), 6)
+            for split in foundation.SPLITS:
+                export = root / "exports" / "byte-v1" / f"{split}.txt"
+                index = root / "exports" / "byte-v1" / f"{split}.index.jsonl"
+                self.assertTrue(export.is_file())
+                self.assertTrue(index.is_file())
+                self.assertGreater(export.stat().st_size, 0)
+                self.assertGreater(index.stat().st_size, 0)
 
     def test_utf8_codepoint_boundary_violation_blocks_dataset(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
