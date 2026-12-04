@@ -701,9 +701,9 @@ class Audit:
                            "reports/duplicates.jsonl", "document", str(left))
                 continue
             if row["decision"] == "confirmed_duplicate":
-                left_split = self.source_by_id[left_doc["source_id"]]["split"]
-                right_split = self.source_by_id[right_doc["source_id"]]["split"]
-                if left_split != right_split:
+                left_split = self.source_by_id.get(left_doc.get("source_id"), {}).get("split")
+                right_split = self.source_by_id.get(right_doc.get("source_id"), {}).get("split")
+                if left_split is not None and right_split is not None and left_split != right_split:
                     self.issue("error", "DUPLICATE_REPORT_CROSS_SPLIT",
                                "A confirmed duplicate pair cannot span dataset splits.",
                                "reports/duplicates.jsonl", "document", left)
