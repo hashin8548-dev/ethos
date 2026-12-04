@@ -36,6 +36,8 @@ GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47
 
 ## Provenance and integrity
 
+**New source discrepancy:** the official Project Gutenberg mirror index lists eBook #11 at `https://gutenberg.pglaf.org/1/11/11-0.txt` as 151,191 bytes; the retained third-party mirror `src_pg_000011` is 174,311 bytes. Exact byte equivalence is therefore disproved for this source. Reconcile the edition/version and text before approval. The raw SHA-256 in this corpus remains the hash of the third-party mirror only. Details and URLs: [source-audit.md](source-audit.md).
+
 - [x] Source records include immutable mirror locators and retrieval timestamps.
 - [x] Exact captured mirror bytes are retained and SHA-256 hashed before normalization.
 - [ ] Captured mirrors compared byte-for-byte with official Project Gutenberg downloads.
