@@ -621,14 +621,38 @@ class Audit:
                 hashes.setdefault(digest, []).append(document_id)
         leaked = False
         for document_ids in hashes.values():
+            if len(document_ids) <= 1:
+                continue
             splits = {
                 self.source_by_id.get(self.document_by_id[doc_id].get("source_id"), {}).get("split")
                 for doc_id in document_ids
             }
-            if len(document_ids) > 1 and len(splits) > 1:
+            if len(splits) > 1:
                 leaked = True
                 self.issue("error", "EXACT_DUPLICATE_CROSS_SPLIT",
                            f"Exact duplicate documents appear across splits: {', '.join(sorted(document_ids))}.",
+                           record_type="document")
+                continue
+            canonical_ids = [
+                doc_id for doc_id in document_ids
+                if self.document_by_id[doc_id].get("duplicate_review", {}).get("status") == "unique"
+            ]
+            duplicate_ids = [
+                doc_id for doc_id in document_ids
+                if self.document_by_id[doc_id].get("duplicate_review", {}).get("status") == "duplicate"
+            ]
+            valid_cluster = (
+                len(canonical_ids) == 1
+                and len(duplicate_ids) == len(document_ids) - 1
+                and all(
+                    self.document_by_id[doc_id].get("duplicate_review", {}).get("canonical_document_id") == canonical_ids[0]
+                    for doc_id in duplicate_ids
+                )
+            )
+            if not valid_cluster:
+                leaked = True
+                self.issue("error", "EXACT_DUPLICATE_DISPOSITION_INVALID",
+                           f"Exact duplicate documents in one split must resolve to exactly one unique canonical document: {', '.join(sorted(document_ids))}.",
                            record_type="document")
         self.check("exact-duplicate-leakage", "fail" if leaked else "pass",
                    "Exact normalized-content duplicates were checked for cross-split leakage.",
