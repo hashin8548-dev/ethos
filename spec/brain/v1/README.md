@@ -12,6 +12,7 @@ ethos.brain/
       manifest.json
       sources/
         00000.jsonl
+        raw/                     # optional retained original artifacts
       documents/
         00000.jsonl
       examples/
@@ -47,7 +48,7 @@ For v1, do not include text generated, rewritten, distilled, or supplied as synt
 
 There are three record types, each stored as UTF-8 JSON Lines (JSONL):
 
-- **Source**: one provenance and rights record for an originating work, archive item, or coherent source bundle.
+- **Source**: one provenance and rights record for an originating work, archive item, or coherent source bundle. It includes an `original_artifact` retention record: when the original bytes are retained, store the relative path under `sources/raw/`, media type, and exact byte count; otherwise set the retention fields to null while preserving the original SHA-256 and source locator.
 - **Document**: one complete normalized text unit derived from a source. Preserve the whole document; do not silently truncate it.
 - **Example**: a training-eligible span in a document. It references the document by ID and uses half-open UTF-8 byte offsets rather than copying the text a second time. A whole document is represented by `start_byte: 0` and `end_byte: UTF8 byte length`.
 
@@ -127,7 +128,7 @@ It must check, at minimum:
 2. UTF-8/BOM/LF/final-newline rules and strict JSON parsing (including duplicate-key rejection).
 3. Unique IDs, valid source/document/example references, and no unreferenced or missing canonical shards.
 4. Every declared record count, byte count, and SHA-256 against the actual file.
-5. Source original hashes when source artifacts are available; normalized document hashes; UTF-8 byte boundaries and example-slice hashes.
+5. Source original hashes when source artifacts are retained; retained-artifact path, media type, and byte-count checks; normalized document hashes; UTF-8 byte boundaries and example-slice hashes. A non-retained original must be reported as a provenance-verification limitation.
 6. The deterministic source split calculation and exact split inheritance from source to document to example.
 7. Rights, document, scope, duplicate, and example review gates; a `candidate` record is never training-eligible.
 8. Duplicate/near-duplicate leakage across splits; duplicate reports and exclusions are reconciled.
