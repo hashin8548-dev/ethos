@@ -317,8 +317,9 @@ class Audit:
         return rows
 
     def trusted_approval(self, review: dict[str, Any], role: str,
-                         label: str, record_type: str, record_id: str) -> bool:
-        if not isinstance(review, dict) or review.get("status") != "approved":
+                         label: str, record_type: str, record_id: str,
+                         expected_status: str = "approved") -> bool:
+        if not isinstance(review, dict) or review.get("status") != expected_status:
             self.pending_reviews = True
             self.approval_complete = False
             self.issue("warning", "REVIEW_PENDING",
@@ -446,7 +447,7 @@ class Audit:
                 self.issue("warning", "SCOPE_REVIEW_PENDING", "Document scope review is pending.",
                            row["_dataset_path"], "document", document_id)
             else:
-                self.trusted_approval(scope, "scope", "Document scope review", "document", document_id)
+                self.trusted_approval(scope, "scope", "Document scope review", "document", document_id, "in_scope")
             duplicate = row.get("duplicate_review", {})
             if duplicate.get("status") == "duplicate":
                 self.approval_complete = False
@@ -456,7 +457,7 @@ class Audit:
                 self.issue("warning", "DUPLICATE_REVIEW_PENDING", "Document duplicate review is pending.",
                            row["_dataset_path"], "document", document_id)
             else:
-                self.trusted_approval(duplicate, "duplicate", "Document duplicate review", "document", document_id)
+                self.trusted_approval(duplicate, "duplicate", "Document duplicate review", "document", document_id, "unique")
         self.counts["documents"] = len(rows)
         self.check("document-records", "pass" if not any(
             item["code"] in {"DUPLICATE_DOCUMENT_ID", "UNKNOWN_SOURCE_REFERENCE", "DOCUMENT_NOT_NFC", "DOCUMENT_HASH_MISMATCH", "REJECTED_DOCUMENT", "OUT_OF_SCOPE_DOCUMENT"}
@@ -620,8 +621,11 @@ class Audit:
                 self.issue("error", "DUPLICATE_REPORT_KIND",
                            "Duplicate report kind must be exact or near.", "reports/duplicates.jsonl")
             if row.get("decision") == "confirmed_duplicate":
-                self.trusted_approval(row, "duplicate", "Duplicate-pair review",
-                                      "document", str(left))
+                reviewer = row.get("reviewer_id")
+                if not isinstance(reviewer, str) or "duplicate" not in self.trusted.get(reviewer, set()):
+                    self.issue("error", "UNTRUSTED_DUPLICATE_REPORT_REVIEWER",
+                               "Confirmed duplicate report lacks an authorized duplicate reviewer.",
+                               "reports/duplicates.jsonl", "document", str(left))
         self.check("duplicate-reports", "pass" if not any(
             item["code"].startswith("DUPLICATE_REPORT") for item in self.errors
         ) else "fail", "Duplicate report references and reviewer authority checked.", len(duplicates))
@@ -655,15 +659,15 @@ class Audit:
             document = self.document_by_id.get(example.get("document_id"), {})
             if (
                 source.get("rights_review", {}).get("status") == "approved"
-                and self.trusted.get(source.get("rights_review", {}).get("reviewer_id"), set()).__contains__("rights")
+                and "rights" in self.trusted.get(source.get("rights_review", {}).get("reviewer_id"), set())
                 and document.get("review", {}).get("status") == "approved"
-                and self.trusted.get(document.get("review", {}).get("reviewer_id"), set()).__contains__("document")
+                and "document" in self.trusted.get(document.get("review", {}).get("reviewer_id"), set())
                 and document.get("scope_review", {}).get("status") == "in_scope"
-                and self.trusted.get(document.get("scope_review", {}).get("reviewer_id"), set()).__contains__("scope")
+                and "scope" in self.trusted.get(document.get("scope_review", {}).get("reviewer_id"), set())
                 and document.get("duplicate_review", {}).get("status") == "unique"
-                and self.trusted.get(document.get("duplicate_review", {}).get("reviewer_id"), set()).__contains__("duplicate")
+                and "duplicate" in self.trusted.get(document.get("duplicate_review", {}).get("reviewer_id"), set())
                 and example.get("quality_review", {}).get("status") == "approved"
-                and self.trusted.get(example.get("quality_review", {}).get("reviewer_id"), set()).__contains__("example")
+                and "example" in self.trusted.get(example.get("quality_review", {}).get("reviewer_id"), set())
             ):
                 eligible.append(example)
         outputs: dict[str, tuple[bytes, bytes]] = {}
@@ -810,6 +814,7 @@ class Audit:
             if manifest_approved and self.approval_complete:
                 result = "approved"
         report = self.make_report(result)
+        report["foundation_id"] = manifest.get("foundation_id", "unknown")
         self.validate_schema("readiness", report, "generated readiness report", "readiness", None)
         report["counts"]["errors"] = len(self.errors)
         report["counts"]["warnings"] = len(self.warnings)
