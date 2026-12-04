@@ -60,6 +60,11 @@ GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47
 
 ## Known limitations / unresolved items
 
+- Additional official-source audit found #16 (288,760 candidate bytes vs 262,846 official) and #46 (162,383 vs 181,890) are not byte-identical to current official PGLAF mirror files. The #46 candidate also omits the standard PG preamble.
+- The candidate source record src_pg_000289 is misattributed: its retained raw header identifies Project Gutenberg eBook #27805, while the record labels it #289. An independent reviewer must decide the authoritative identifier/source and require full dependent-record regeneration if re-keying.
+- Current catalogue metadata differs from retained headers for #16, #35, #43, #844, #1065, #1952 and #2945. These date/release discrepancies are audit leads, not proof of body-text differences.
+- No source-level rights, scope, document, duplicate, example or manifest approval is granted by these findings. All approval fields stay pending. See [source-audit.md](source-audit.md) for source URLs, sizes, exact distinctions and the sources not yet byte-compared.
+
 - Source bytes came from pinned third-party GitHub mirrors; they have not been byte-compared with official Project Gutenberg downloads.
 - The A Christmas Carol mirror omits the standard start/license preamble and needs source-chain/edition investigation.
 - All independent rights and quality reviews remain pending; no trusted reviewer identities were asserted.
