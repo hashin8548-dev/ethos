@@ -52,7 +52,7 @@ There are three record types, each stored as UTF-8 JSON Lines (JSONL):
 - **Document**: one complete normalized text unit derived from a source. Preserve the whole document; do not silently truncate it.
 - **Example**: a training-eligible span in a document. It references the document by ID and uses half-open UTF-8 byte offsets rather than copying the text a second time. A whole document is represented by `start_byte: 0` and `end_byte: UTF8 byte length`.
 
-Schemas are in `schemas/`. Shape examples are in `fixtures/`; fixture hashes and split assignments are illustrative, not importable production evidence.
+Schemas are in `schemas/`, including the duplicate-pair and exclusion-report formats. Shape examples are in `fixtures/`; fixture hashes and split assignments are illustrative, not importable production evidence.
 
 ### JSONL wire format
 
@@ -92,7 +92,7 @@ The manifest defines a fixed salt and basis-point cutoffs. For each source:
 
 The default cutoffs are 9000 and 9500 (90/5/5). They are defaults, not immutable requirements. The two cutoffs must satisfy `0 < train_end_exclusive < validation_end_exclusive < 10000`. Persist the exact salt and cutoffs in the manifest; never change them after the dataset has been approved. If the source inventory is too small or imbalanced for a useful split, stop and report it instead of manually moving individual documents across splits.
 
-Deduplicate before final split approval. Exact duplicates are identified by normalized-content SHA-256. Near duplicates must be reported and resolved so substantially equivalent text cannot leak across splits. Keep one canonical copy or keep an entire duplicate cluster in one split. Record exclusions and canonical choices in `reports/duplicates.jsonl` and `reports/exclusions.jsonl`.
+Deduplicate before final split approval. Exact duplicates are identified by normalized-content SHA-256. Near duplicates must be reported and resolved so substantially equivalent text cannot leak across splits. Keep one canonical copy or keep an entire duplicate cluster in one split. Record pair decisions in `reports/duplicates.jsonl` using `schemas/duplicate-report.schema.json`; record removed candidates in `reports/exclusions.jsonl` using `schemas/exclusion-report.schema.json`. Empty report files are valid zero-row JSONL; canonical source/document/example shards must not be empty.
 
 The test split is sealed: it is never used for gradient updates, tokenizer fitting, curriculum selection, model selection, or hyperparameter tuning. Validation may guide model selection but is not training data. Report test metrics only after decisions are frozen.
 
@@ -134,10 +134,40 @@ It must check, at minimum:
 8. Duplicate/near-duplicate leakage across splits; duplicate reports and exclusions are reconciled.
 9. English-language and foundation-scope checks, with human review for ambiguous or specialist-dominant material.
 10. Export reproducibility: regenerating each split produces byte-identical export and index files.
-11. Test-split isolation and explicit reporting that no test records were used for training or model selection.
+11. Source/example split integrity and explicit reporting of the test-isolation boundary. A dataset-only validator can verify partition construction but cannot prove how a future trainer consumed it; runtime train-only gradient updates and test isolation must be enforced and recorded by the trainer.
 12. Reviewer identity against a configured trusted-reviewer allowlist; arbitrary producer-supplied reviewer IDs do not confer approval.
 
 Schema validity alone is not approval. An approved manifest requires independent maintainer approval after all checks pass. The validator must never convert missing evidence or an unknown license into approval.
+
+### Run the validator and tests
+
+The reference validator is `tools/validate_foundation.py` (Python 3.10+). Its JSON Schema implementation is pinned in `tools/requirements.txt` and checks Draft 2020-12 schemas with format assertion enabled.
+
+```sh
+python -m pip install -r tools/requirements.txt
+python -m unittest discover -s tools -p "test_*.py" -v
+python tools/validate_foundation.py /path/to/ethos.brain/foundation/v1 \
+  --trusted-reviewers-file /path/to/ethos.brain/trusted-reviewers.json \
+  --write-exports
+```
+
+The trusted reviewer allowlist is maintainer-controlled and must be stored **outside** `foundation/v1/`, not produced by the dataset agent. Example:
+
+```json
+{
+  "schema_version": 1,
+  "reviewers": [
+    {
+      "reviewer_id": "maintainer-id",
+      "roles": ["rights", "document", "scope", "duplicate", "example", "manifest"]
+    }
+  ]
+}
+```
+
+Roles are independently assigned from: `rights`, `document`, `scope`, `duplicate`, `example`, and `manifest`. An approved field containing an unknown or unauthorized reviewer ID is an error, not approval. `--write-exports` only emits spans whose source, document, scope, duplicate, and example approvals all pass. The validator writes `reports/readiness.json` atomically and never changes model/optimizer/checkpoint/neural-memory state.
+
+The readiness result `approved` means the corpus records passed the dataset review gates. It does not certify runtime test isolation, importer atomicity, or training behavior. The report includes an explicit runtime-isolation warning because those properties require trainer-side enforcement and training-run evidence.
 
 ## 8. Import contract
 
@@ -147,4 +177,4 @@ Training may read only `train`; evaluation uses `validation` and `test` under th
 
 ## 9. Implementation status
 
-This directory establishes the **v1 data contract** only. The repository was empty when this specification was created. The runtime validator, atomic importer, three-split trainer adapter, and export generator are not implemented or verified by this document. They remain implementation gates; do not claim that a corpus is accepted or that training has occurred until executable checks pass.
+This directory establishes the **v1 data contract and reference validator/exporter**. The validator checks schemas, source-level splits, cross-record references, byte ranges, hashes, reviewer allowlists, exact duplicate leakage, duplicate/exclusion reports, and deterministic exports. The atomic importer and explicit three-split training/evaluation adapter remain unimplemented. Dataset approval alone does not authorize training; do not claim that training has occurred until the importer and trainer gates pass.
