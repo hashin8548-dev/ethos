@@ -21,6 +21,6 @@
     "evidence": ""
   },
   "original_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "split": "train",
+  "split": "test",
   "notes": "Illustrative schema fixture only; not an approved source."
 }
