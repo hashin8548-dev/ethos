@@ -65,13 +65,13 @@ Schemas are in `schemas/`. Shape examples are in `fixtures/`; fixture hashes and
 
 A source is not eligible merely because it has a URL or a license string. The source record must identify its origin, retrieval time, original-byte SHA-256, license basis, and rights review.
 
-Allowed rights states are `review_required`, `approved`, and `rejected`. Unknown or ambiguous rights remain `review_required`; they must never be auto-approved. Only a designated project maintainer/reviewer may mark rights approved. The producer that gathers material must not approve its own work. The `reviewer_id`, `reviewed_at`, and non-empty evidence fields are mandatory for an approval.
+Allowed rights states are `review_required`, `approved`, and `rejected`. Unknown or ambiguous rights remain `review_required`; they must never be auto-approved. Only a designated project maintainer/reviewer may mark rights approved. The producer that gathers material must not approve its own work. The `reviewer_id`, `reviewed_at`, and non-empty evidence fields are mandatory for an approval. An `approved` source may not use the `UNKNOWN` license identifier.
 
 Document review and scope review are separate from rights review. A document is importable only when:
 1. its source rights review is approved;
 2. the document review is approved;
 3. the scope decision is `in_scope`;
-4. exact/near-duplicate review is clear;
+4. exact/near-duplicate review has independently marked the document `unique`;
 5. every example selected from it is approved; and
 6. the source has a valid deterministic split assignment.
 
