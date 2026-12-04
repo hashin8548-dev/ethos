@@ -6,7 +6,7 @@
   "split": "train",
   "sequence_index": 0,
   "start_byte": 0,
-  "end_byte": 35,
+  "end_byte": 34,
   "language": "en",
   "genre": "prose",
   "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
