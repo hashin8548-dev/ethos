@@ -171,5 +171,206 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(first["test"], (b"", b""))
 
 
+def make_candidate_dataset(root: Path, corrupt_utf8_offset: bool = False) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    sources = []
+    documents = []
+    examples_by_split = {split: [] for split in foundation.SPLITS}
+    for index, source_id in enumerate(("src_test_0001", "src_000001", "src_example_0001")):
+        split = foundation.expected_source_split(source_id, "ethos-english-foundation-v1", 9000, 9500)
+        sources.append({
+            "schema_version": 1,
+            "source_id": source_id,
+            "title": f"Example source {index}",
+            "creator": "Example Author",
+            "origin": {
+                "kind": "url",
+                "locator": f"https://example.test/source-{index}",
+                "retrieved_at": "2026-12-04T00:00:00Z",
+            },
+            "language": "en",
+            "license": {
+                "identifier": "UNKNOWN",
+                "url": None,
+                "terms_summary": "Candidate fixture; rights review is pending.",
+            },
+            "rights_review": {
+                "status": "review_required",
+                "reviewer_id": None,
+                "reviewed_at": None,
+                "evidence": "",
+            },
+            "original_sha256": "0" * 64,
+            "original_artifact": {
+                "retained": False,
+                "relative_path": None,
+                "media_type": None,
+                "byte_count": None,
+            },
+            "split": split,
+            "notes": "Temporary integration-test source.",
+        })
+        document_id = f"doc_test_{index}"
+        content = f"éclair language sample {index}."
+        encoded = content.encode("utf-8")
+        documents.append({
+            "schema_version": 1,
+            "document_id": document_id,
+            "source_id": source_id,
+            "title": f"Example document {index}",
+            "language": "en",
+            "genre": "prose",
+            "content": content,
+            "normalization": {
+                "encoding": "UTF-8",
+                "unicode_normalization": "NFC",
+                "line_ending": "LF",
+                "transformations": [],
+            },
+            "content_sha256": foundation.sha256_bytes(encoded),
+            "review": {
+                "status": "candidate",
+                "reviewer_id": None,
+                "reviewed_at": None,
+                "notes": "Candidate fixture.",
+            },
+            "scope_review": {
+                "status": "review_required",
+                "reviewer_id": None,
+                "reviewed_at": None,
+                "rationale": "Candidate fixture.",
+            },
+            "duplicate_review": {
+                "status": "review_required",
+                "duplicate_kind": None,
+                "canonical_document_id": None,
+                "reviewer_id": None,
+                "reviewed_at": None,
+            },
+        })
+        start = 1 if corrupt_utf8_offset and index == 0 else 0
+        examples_by_split[split].append({
+            "schema_version": 1,
+            "example_id": f"ex_test_{index}",
+            "document_id": document_id,
+            "source_id": source_id,
+            "split": split,
+            "sequence_index": 0,
+            "start_byte": start,
+            "end_byte": len(encoded),
+            "language": "en",
+            "genre": "prose",
+            "text_sha256": foundation.sha256_bytes(encoded[start:]),
+            "quality_review": {
+                "status": "candidate",
+                "reviewer_id": None,
+                "reviewed_at": None,
+                "notes": "Candidate fixture.",
+            },
+        })
+
+    def write_shard(relative: str, rows: list[dict]) -> dict:
+        data = foundation._jsonl_dump(rows)
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return {
+            "path": relative,
+            "record_count": len(rows),
+            "byte_count": len(data),
+            "sha256": foundation.sha256_bytes(data),
+        }
+
+    source_shard = write_shard("sources/00000.jsonl", sources)
+    document_shard = write_shard("documents/00000.jsonl", documents)
+    example_shards = []
+    for split in foundation.SPLITS:
+        shard = write_shard(f"examples/{split}/00000.jsonl", examples_by_split[split])
+        shard["split"] = split
+        example_shards.append(shard)
+
+    manifest = {
+        "schema_version": 1,
+        "foundation_id": "english-foundation-v1",
+        "status": "candidate",
+        "scope": "english-language",
+        "objective": "Acquire English-language competence.",
+        "format": {
+            "record_format": "jsonl",
+            "encoding": "UTF-8",
+            "unicode_normalization": "NFC",
+            "line_ending": "LF",
+            "bom": False,
+        },
+        "policy": {
+            "human_authored_only": True,
+            "synthetic_general_llm_text": False,
+            "pretrained_model_artifacts": False,
+            "private_personal_data": False,
+            "specialist_domain_curriculum": False,
+        },
+        "split_policy": {
+            "strategy": "source-disjoint",
+            "algorithm": "sha256-bucket-v1",
+            "salt": "ethos-english-foundation-v1",
+            "bucket_count": 10000,
+            "train_end_exclusive": 9000,
+            "validation_end_exclusive": 9500,
+        },
+        "shards": {
+            "source_shards": [source_shard],
+            "document_shards": [document_shard],
+            "example_shards": example_shards,
+        },
+        "counts": {
+            "sources": len(sources),
+            "documents": len(documents),
+            "examples": sum(len(rows) for rows in examples_by_split.values()),
+            "normalized_text_bytes": sum(len(row["content"].encode("utf-8")) for row in documents),
+        },
+        "approval": {
+            "status": "not_reviewed",
+            "reviewer_id": None,
+            "reviewed_at": None,
+            "evidence": "",
+        },
+    }
+    (root / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    reports = root / "reports"
+    reports.mkdir(exist_ok=True)
+    (reports / "duplicates.jsonl").write_bytes(b"")
+    (reports / "exclusions.jsonl").write_bytes(b"")
+
+
+class DatasetIntegrationTests(unittest.TestCase):
+    def test_candidate_dataset_passes_structure_but_remains_unapproved(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "foundation" / "v1"
+            make_candidate_dataset(root)
+            audit = foundation.Audit(root, SCHEMA_DIR, trusted={})
+            report = audit.run(write_exports=False)
+            self.assertEqual(report["result"], "ready_for_review")
+            self.assertEqual(report["errors"], [])
+            self.assertGreater(report["counts"]["warnings"], 0)
+            self.assertEqual(report["counts"]["sources"], 3)
+            self.assertEqual(report["counts"]["documents"], 3)
+            self.assertEqual(report["counts"]["examples"], 3)
+
+    def test_utf8_codepoint_boundary_violation_blocks_dataset(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "foundation" / "v1"
+            make_candidate_dataset(root, corrupt_utf8_offset=True)
+            audit = foundation.Audit(root, SCHEMA_DIR, trusted={})
+            report = audit.run(write_exports=False)
+            self.assertEqual(report["result"], "blocked")
+            self.assertIn(
+                "EXAMPLE_SPLITS_UTF8_CODEPOINT",
+                {issue["code"] for issue in report["errors"]},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
