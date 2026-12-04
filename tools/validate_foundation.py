@@ -496,6 +496,10 @@ class Audit:
             duplicate = row.get("duplicate_review", {})
             if duplicate.get("status") == "duplicate":
                 self.approval_complete = False
+                self.trusted_approval(
+                    duplicate, "duplicate", "Duplicate document disposition",
+                    "document", document_id, "duplicate"
+                )
             elif duplicate.get("status") != "unique":
                 self.pending_reviews = True
                 self.approval_complete = False
@@ -820,7 +824,17 @@ class Audit:
             if write_exports:
                 _safe_write(self.root, text_rel, text_data)
                 _safe_write(self.root, index_rel, index_data)
+            if text_path.is_symlink() or index_path.is_symlink():
+                self.issue("error", "EXPORT_PATH_SYMLINK",
+                           "Export and index paths must not be symlinks.", text_rel)
+                continue
             if text_path.exists() and index_path.exists():
+                try:
+                    _safe_path(self.root, text_rel)
+                    _safe_path(self.root, index_rel)
+                except (OSError, DataFormatError) as exc:
+                    self.issue("error", "EXPORT_PATH_INVALID", str(exc), text_rel)
+                    continue
                 actual_text = text_path.read_bytes()
                 actual_index = index_path.read_bytes()
                 if actual_text != text_data or actual_index != index_data:
@@ -849,6 +863,10 @@ class Audit:
         manifest = self.load_and_check_manifest()
         if manifest is None:
             return self.make_report("blocked")
+        if manifest.get("status") == "rejected":
+            self.issue("error", "MANIFEST_REJECTED",
+                       "A rejected foundation manifest cannot be validated for import.",
+                       "manifest.json", "manifest")
         shards = manifest.get("shards", {})
         sources = self.load_shard_group(shards.get("source_shards", []), "source", "sources/")
         documents = self.load_shard_group(shards.get("document_shards", []), "document", "documents/")
