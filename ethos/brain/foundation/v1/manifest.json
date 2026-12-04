@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "foundation_id": "english-foundation-v1",
+  "status": "candidate",
+  "scope": "english-language",
+  "objective": "Acquire general English-language competence from original human-authored literary and expressive English text, emphasizing vocabulary, syntax, grammar, discourse, dialogue, composition and varied written forms.",
+  "format": {
+    "record_format": "jsonl",
+    "encoding": "UTF-8",
+    "unicode_normalization": "NFC",
+    "line_ending": "LF",
+    "bom": false
+  },
+  "policy": {
+    "human_authored_only": true,
+    "synthetic_general_llm_text": false,
+    "pretrained_model_artifacts": false,
+    "private_personal_data": false,
+    "specialist_domain_curriculum": false
+  },
+  "split_policy": {
+    "strategy": "source-disjoint",
+    "algorithm": "sha256-bucket-v1",
+    "salt": "ethos-english-foundation-v1",
+    "bucket_count": 10000,
+    "train_end_exclusive": 9000,
+    "validation_end_exclusive": 9500
+  },
+  "shards": {
+    "source_shards": [
+      {
+        "path": "sources/00000.jsonl",
+        "record_count": 10,
+        "byte_count": 21950,
+        "sha256": "4ef070e37e509e4641140d3cd79ab6d7af6565eb4032619fd855e128d2679150"
+      }
+    ],
+    "document_shards": [
+      {
+        "path": "documents/00000.jsonl",
+        "record_count": 10,
+        "byte_count": 1756489,
+        "sha256": "73ee260d26c71fcd22793696bcbb315b95f71cd239b9c6fcec3ad58f3b874514"
+      }
+    ],
+    "example_shards": [
+      {
+        "path": "examples/train/00000.jsonl",
+        "record_count": 168,
+        "byte_count": 79861,
+        "sha256": "49b3a4c6bacfaf8938b6c15f7d5a45dc2eb348673b93da5b76fce2ae14fae321",
+        "split": "train"
+      },
+      {
+        "path": "examples/validation/00000.jsonl",
+        "record_count": 33,
+        "byte_count": 15865,
+        "sha256": "2bc02a8e2c16d638b5aacc9eaf2861d9ae8413ef80c3e635c88344c9d7205eb1",
+        "split": "validation"
+      },
+      {
+        "path": "examples/test/00000.jsonl",
+        "record_count": 24,
+        "byte_count": 11383,
+        "sha256": "3275c774973634bb76bc1c63178d9b36c81c5b4683ea1a3303714f35b0370967",
+        "split": "test"
+      }
+    ]
+  },
+  "counts": {
+    "sources": 10,
+    "documents": 10,
+    "examples": 225,
+    "normalized_text_bytes": 1710575
+  },
+  "approval": {
+    "status": "not_reviewed",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "evidence": "Candidate corpus assembled by the producer. No independent source-rights, document, scope, duplicate, example or manifest approval has occurred."
+  }
+}
