@@ -1,0 +1,147 @@
+# External brain foundation format — v1
+
+This specification defines the **English-language foundation corpus** stored in the external brain. It is not a pretrained model, a weight bundle, a RAG index, or a corpus committed to this repository.
+
+The specification is versioned in this repository at `spec/brain/v1/`. Runtime data belongs outside the source checkout, under:
+
+```text
+ethos.brain/
+  manifest.md                    # existing human-readable brain manifest; preserve it
+  foundation/
+    v1/
+      manifest.json
+      sources/
+        00000.jsonl
+      documents/
+        00000.jsonl
+      examples/
+        train/00000.jsonl
+        validation/00000.jsonl
+        test/00000.jsonl
+      reports/
+        readiness.json
+        duplicates.jsonl
+        exclusions.jsonl
+      exports/
+        byte-v1/
+          train.txt
+          validation.txt
+          test.txt
+          train.index.jsonl
+          validation.index.jsonl
+          test.index.jsonl
+```
+
+Do not move, overwrite, or reinterpret existing checkpoint, optimizer, model, experience, or neural-memory files as foundation data. `foundation/v1/` is additive and independently versioned.
+
+## 1. Purpose and scope
+
+The foundation teaches English-language competence: orthography, vocabulary, morphology, syntax, grammar, dialogue, discourse, composition, and ordinary language use.
+
+Use original human-authored English material with clear provenance and reviewable rights. Suitable genres may include fiction, dialogue, drama, poetry, letters, essays, and general prose. Do not deliberately construct a subject-matter curriculum in programming, science, medicine, politics, history, geography, or other specialist domains. This is a **corpus-purpose rule, not a keyword filter**: ordinary language examples may naturally mention these subjects. Classify the dominant purpose and instructional depth of a document, not isolated words.
+
+For v1, do not include text generated, rewritten, distilled, or supplied as synthetic training output by another general-purpose LLM. Do not include pretrained model weights, tokenizer vocabularies learned from an external model, embeddings, or hosted-generation artifacts. Do not include private/personal data.
+
+## 2. Canonical records
+
+There are three record types, each stored as UTF-8 JSON Lines (JSONL):
+
+- **Source**: one provenance and rights record for an originating work, archive item, or coherent source bundle.
+- **Document**: one complete normalized text unit derived from a source. Preserve the whole document; do not silently truncate it.
+- **Example**: a training-eligible span in a document. It references the document by ID and uses half-open UTF-8 byte offsets rather than copying the text a second time. A whole document is represented by `start_byte: 0` and `end_byte: UTF8 byte length`.
+
+Schemas are in `schemas/`. Shape examples are in `fixtures/`; fixture hashes and split assignments are illustrative, not importable production evidence.
+
+### JSONL wire format
+
+- UTF-8, no byte-order mark (BOM), LF line endings, and a final LF.
+- Exactly one JSON object per physical line. Serialize compactly; embedded newlines inside strings must be JSON-escaped.
+- Reject blank lines, malformed JSON, duplicate object keys, invalid UTF-8, and unknown schema versions.
+- IDs are stable opaque identifiers, unique within their record type, and never recycled.
+- Keep complete source/document/example records separate. Do not put binary assets or model state into JSONL.
+- Preserve paragraph, heading, punctuation, and dialogue boundaries. Normalized document text is Unicode NFC with LF line endings. Record every material transformation; never silently paraphrase or modernize source wording.
+
+## 3. Provenance, rights, and review gates
+
+A source is not eligible merely because it has a URL or a license string. The source record must identify its origin, retrieval time, original-byte SHA-256, license basis, and rights review.
+
+Allowed rights states are `review_required`, `approved`, and `rejected`. Unknown or ambiguous rights remain `review_required`; they must never be auto-approved. Only a designated project maintainer/reviewer may mark rights approved. The producer that gathers material must not approve its own work. The `reviewer_id`, `reviewed_at`, and non-empty evidence fields are mandatory for an approval.
+
+Document review and scope review are separate from rights review. A document is importable only when:
+1. its source rights review is approved;
+2. the document review is approved;
+3. the scope decision is `in_scope`;
+4. exact/near-duplicate review is clear;
+5. every example selected from it is approved; and
+6. the source has a valid deterministic split assignment.
+
+A producer should normally emit candidate records and a `READY_FOR_REVIEW.md` handoff, not self-approve records.
+
+## 4. Deterministic, source-disjoint splits
+
+Split assignment happens **before** examples are generated and at source level. All documents and examples descended from the same source inherit that source's split. Never split paragraphs, chunks, or examples independently.
+
+The manifest defines a fixed salt and basis-point cutoffs. For each source:
+
+1. Compute SHA-256 over UTF-8 bytes of `salt + NUL + source_id`.
+2. Interpret the first eight digest bytes as an unsigned big-endian 64-bit integer.
+3. Compute `bucket = integer mod 10000`.
+4. Assign `train` when `bucket < train_end_exclusive`; otherwise `validation` when `bucket < validation_end_exclusive`; otherwise `test`.
+
+The default cutoffs are 9000 and 9500 (90/5/5). They are defaults, not immutable requirements. The two cutoffs must satisfy `0 < train_end_exclusive < validation_end_exclusive < 10000`. Persist the exact salt and cutoffs in the manifest; never change them after the dataset has been approved. If the source inventory is too small or imbalanced for a useful split, stop and report it instead of manually moving individual documents across splits.
+
+Deduplicate before final split approval. Exact duplicates are identified by normalized-content SHA-256. Near duplicates must be reported and resolved so substantially equivalent text cannot leak across splits. Keep one canonical copy or keep an entire duplicate cluster in one split. Record exclusions and canonical choices in `reports/duplicates.jsonl` and `reports/exclusions.jsonl`.
+
+The test split is sealed: it is never used for gradient updates, tokenizer fitting, curriculum selection, model selection, or hyperparameter tuning. Validation may guide model selection but is not training data. Report test metrics only after decisions are frozen.
+
+## 5. Hashing and shard integrity
+
+Use SHA-256 everywhere in this foundation contract:
+
+- `source.original_sha256`: exact bytes of the retrieved original source artifact.
+- `document.content_sha256`: exact UTF-8 bytes of the normalized `content` string, without adding a newline.
+- `example.text_sha256`: exact UTF-8 bytes of the referenced document slice `content.encode("utf-8")[start_byte:end_byte]`.
+- Each shard `sha256`: exact bytes of the complete JSONL file on disk, including LF terminators.
+- Each shard `byte_count`: exact file size in bytes.
+
+FNV hashes from older event/run records are not substitutes for these SHA-256 checks. Recompute all hashes during validation; never trust a manifest's claimed value without checking the bytes.
+
+## 6. Dataset layout and export
+
+The canonical records live under `foundation/v1/`; export files are derived and may be regenerated.
+
+The manifest lists every source, document, and example shard with its relative path, record count, byte count, SHA-256, and (for example shards) split. Paths must remain inside `foundation/v1/`; reject absolute paths, parent traversal, symlinks, and unlisted files presented as canonical shards.
+
+The `exports/byte-v1/` files are deterministic UTF-8 streams for the current byte-level model interface. Build each split independently by selecting approved examples for that split, ordering by `source_id`, `document_id`, then `sequence_index`, extracting the referenced byte slices, and inserting exactly two LF bytes between consecutive examples. Do not trim, paraphrase, normalize a second time, or merge splits. Write one sidecar index JSONL row per exported example with its IDs, split, exported start/end byte offsets, original document offsets, and content hash. The export SHA-256 and byte count belong in the readiness report.
+
+These exports do **not** imply that the existing `train --corpus` command can safely consume all three splits. The importer/trainer must accept explicit train, validation, and test inputs, and must not perform a second random holdout split. Until that adapter exists and is tested, do not start foundation training from these exports.
+
+## 7. Required validator behavior
+
+A validator/importer implementing this contract must fail closed and produce a machine-readable `reports/readiness.json` with `result` = `blocked`, `ready_for_review`, or `approved`, plus counts, errors, warnings, and the exact validator version.
+
+It must check, at minimum:
+
+1. JSON Schema validation for the manifest and every JSONL record.
+2. UTF-8/BOM/LF/final-newline rules and strict JSON parsing (including duplicate-key rejection).
+3. Unique IDs, valid source/document/example references, and no unreferenced or missing canonical shards.
+4. Every declared record count, byte count, and SHA-256 against the actual file.
+5. Source original hashes when source artifacts are available; normalized document hashes; UTF-8 byte boundaries and example-slice hashes.
+6. The deterministic source split calculation and exact split inheritance from source to document to example.
+7. Rights, document, scope, duplicate, and example review gates; a `candidate` record is never training-eligible.
+8. Duplicate/near-duplicate leakage across splits; duplicate reports and exclusions are reconciled.
+9. English-language and foundation-scope checks, with human review for ambiguous or specialist-dominant material.
+10. Export reproducibility: regenerating each split produces byte-identical export and index files.
+11. Test-split isolation and explicit reporting that no test records were used for training or model selection.
+
+Schema validity alone is not approval. An approved manifest requires independent maintainer approval after all checks pass. The validator must never convert missing evidence or an unknown license into approval.
+
+## 8. Import contract
+
+The future Ethos importer should accept one approved `foundation/v1/manifest.json`, validate the complete dataset before mutating model state, and then expose the three splits as separate streams. Import must be atomic with respect to the model: a failed validation leaves checkpoints, optimizer state, neural memory, and training progress unchanged.
+
+Training may read only `train`; evaluation uses `validation` and `test` under their separate rules. Persist the manifest SHA-256, shard hashes, foundation ID, importer version, split policy, and training configuration in the training-run provenance. Do not import corpus records into the learned neural-memory store as if they were experiences.
+
+## 9. Implementation status
+
+This directory establishes the **v1 data contract** only. The repository was empty when this specification was created. The runtime validator, atomic importer, three-split trainer adapter, and export generator are not implemented or verified by this document. They remain implementation gates; do not claim that a corpus is accepted or that training has occurred until executable checks pass.
