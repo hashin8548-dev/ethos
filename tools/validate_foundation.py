@@ -655,7 +655,7 @@ class Audit:
                            f"Exact duplicate documents in one split must resolve to exactly one unique canonical document: {', '.join(sorted(document_ids))}.",
                            record_type="document")
         self.check("exact-duplicate-leakage", "fail" if leaked else "pass",
-                   "Exact normalized-content duplicates were checked for cross-split leakage.",
+                   "Exact normalized-content duplicates were checked for cross-split leakage and canonical disposition.",
                    len(self.document_by_id))
 
     def check_report_jsonl(self, relative: str, schema_name: str) -> list[dict[str, Any]]:
@@ -673,7 +673,6 @@ class Audit:
             status = "fail" if len(self.errors) > before_errors else "pass"
             self.check(f"report:{relative}", status, "Report JSONL parsed and schema-checked.", len(rows))
             return valid_rows
-            return rows
         except FileNotFoundError:
             self.pending_reviews = True
             self.approval_complete = False
