@@ -289,27 +289,42 @@
       }
     },
     "exampleShard": {
-      "allOf": [
-        {
-          "$ref": "#/$defs/shard"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "record_count",
+        "byte_count",
+        "sha256",
+        "split"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.jsonl$"
         },
-        {
-          "type": "object",
-          "required": [
-            "split"
-          ],
-          "properties": {
-            "split": {
-              "type": "string",
-              "enum": [
-                "train",
-                "validation",
-                "test"
-              ]
-            }
-          }
+        "record_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "split": {
+          "type": "string",
+          "enum": [
+            "train",
+            "validation",
+            "test"
+          ]
         }
-      ]
+      }
     }
   },
   "allOf": [
