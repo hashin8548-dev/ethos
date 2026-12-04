@@ -175,6 +175,8 @@ The future Ethos importer should accept one approved `foundation/v1/manifest.jso
 
 Training may read only `train`; evaluation uses `validation` and `test` under their separate rules. Persist the manifest SHA-256, shard hashes, foundation ID, importer version, split policy, and training configuration in the training-run provenance. Do not import corpus records into the learned neural-memory store as if they were experiences.
 
+The detailed runtime requirements are specified in [`RUST_IMPORTER_CONTRACT.md`](RUST_IMPORTER_CONTRACT.md). It defines complete trusted-review admission, immutable staged snapshots, atomic publication, split-specific trainer interfaces, validation/test lifecycle, provenance, and required state-preservation/isolation tests.
+
 ## 9. Implementation status
 
-This directory establishes the **v1 data contract and reference validator/exporter**. The validator checks schemas, source-level splits, cross-record references, byte ranges, hashes, reviewer allowlists, exact duplicate leakage, duplicate/exclusion reports, and deterministic exports. The atomic importer and explicit three-split training/evaluation adapter remain unimplemented. Dataset approval alone does not authorize training; do not claim that training has occurred until the importer and trainer gates pass.
+This directory establishes the **v1 data contract, reference validator/exporter, and runtime importer contract**. The validator checks schemas, source-level splits, cross-record references, byte ranges, hashes, reviewer allowlists, exact duplicate leakage, duplicate/exclusion reports, and deterministic exports. The Rust atomic importer and explicit three-split training/evaluation adapter remain unimplemented; the importer contract is a design/acceptance target, not an implementation claim. Dataset approval alone does not authorize training; do not claim that training has occurred until the importer and trainer gates pass.
