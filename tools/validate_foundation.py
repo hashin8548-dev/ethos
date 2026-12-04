@@ -9,8 +9,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -146,6 +148,41 @@ def _safe_path(root: Path, relative: str) -> Path:
     if not resolved.is_file():
         raise DataFormatError(f"dataset path is not a file: {relative!r}")
     return resolved
+
+
+def _safe_write(root: Path, relative: str, data: bytes) -> Path:
+    if not relative or "\\" in relative:
+        raise DataFormatError(f"invalid output path: {relative!r}")
+    pure = PurePosixPath(relative)
+    if pure.is_absolute() or pure.as_posix() != relative or any(part in ("", ".", "..") for part in pure.parts):
+        raise DataFormatError(f"output path must be relative and traversal-free: {relative!r}")
+    root_real = root.resolve(strict=True)
+    parent = root
+    for part in pure.parts[:-1]:
+        parent = parent / part
+        if parent.is_symlink():
+            raise DataFormatError(f"symlink directory forbidden in output path: {relative!r}")
+        parent.mkdir(exist_ok=True)
+    parent_real = parent.resolve(strict=True)
+    try:
+        parent_real.relative_to(root_real)
+    except ValueError as exc:
+        raise DataFormatError(f"output path escapes dataset root: {relative!r}") from exc
+    destination = parent / pure.parts[-1]
+    if destination.is_symlink():
+        raise DataFormatError(f"symlink file forbidden in output path: {relative!r}")
+    fd, temp_name = tempfile.mkstemp(prefix=f".{destination.name}.", suffix=".tmp", dir=parent_real)
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, destination)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
+    return destination
 
 
 def _load_schema(schema_dir: Path, name: str) -> tuple[dict[str, Any], Draft202012Validator]:
@@ -597,9 +634,15 @@ class Audit:
         try:
             path = _safe_path(self.root, relative)
             rows = strict_jsonl_loads(path.read_bytes(), relative, allow_empty=True)
+            valid_rows: list[dict[str, Any]] = []
             for index, row in enumerate(rows, start=1):
-                self.validate_schema(schema_name, row, f"{relative}:{index}")
+                row["_schema_valid"] = self.validate_schema(
+                    schema_name, row, f"{relative}:{index}"
+                )
+                if row["_schema_valid"]:
+                    valid_rows.append(row)
             self.check(f"report:{relative}", "pass", "Report JSONL parsed and schema-checked.", len(rows))
+            return valid_rows
             return rows
         except FileNotFoundError:
             self.pending_reviews = True
@@ -613,6 +656,8 @@ class Audit:
         duplicates = self.check_report_jsonl("reports/duplicates.jsonl", "duplicate")
         exclusions = self.check_report_jsonl("reports/exclusions.jsonl", "exclusion")
         for row in duplicates:
+            if row.get("_schema_valid") is False:
+                continue
             if not all(field in row for field in (
                 "left_document_id", "right_document_id", "kind", "decision"
             )):
@@ -659,6 +704,8 @@ class Audit:
                                    "A pair marked distinct must have unique document dispositions.",
                                    "reports/duplicates.jsonl", "document", doc_id)
         for row in exclusions:
+            if row.get("_schema_valid") is False:
+                continue
             record_type = row.get("record_type")
             record_id = row.get("record_id")
             if record_type not in ("source", "document", "example") or not isinstance(record_id, str):
@@ -771,9 +818,8 @@ class Audit:
             text_path = self.root / text_rel
             index_path = self.root / index_rel
             if write_exports:
-                text_path.parent.mkdir(parents=True, exist_ok=True)
-                text_path.write_bytes(text_data)
-                index_path.write_bytes(index_data)
+                _safe_write(self.root, text_rel, text_data)
+                _safe_write(self.root, index_rel, index_data)
             if text_path.exists() and index_path.exists():
                 actual_text = text_path.read_bytes()
                 actual_index = index_path.read_bytes()
@@ -920,21 +966,29 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        trusted = _trusted_reviewers(args.trusted_reviewers_file)
-        audit = Audit(args.dataset_root, args.schema_dir, trusted)
+        dataset_root = args.dataset_root.resolve(strict=True)
+        if args.trusted_reviewers_file is not None:
+            trusted_path = args.trusted_reviewers_file.resolve(strict=True)
+            if args.trusted_reviewers_file.is_symlink():
+                raise DataFormatError("trusted-reviewer allowlist must not be a symlink")
+            try:
+                trusted_path.relative_to(dataset_root)
+            except ValueError:
+                pass
+            else:
+                raise DataFormatError("trusted-reviewer allowlist must be stored outside the dataset root")
+        else:
+            trusted_path = None
+        trusted = _trusted_reviewers(trusted_path)
+        audit = Audit(dataset_root, args.schema_dir, trusted)
         report = audit.run(write_exports=args.write_exports)
     except (OSError, DataFormatError, SchemaError) as exc:
         print(f"foundation validation setup failed: {exc}", file=sys.stderr)
         return 2
 
     if not args.no_write_report:
-        report_path = args.dataset_root / "reports" / "readiness.json"
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
+        report_bytes = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+        _safe_write(dataset_root, "reports/readiness.json", report_bytes)
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["result"] in ("ready_for_review", "approved") and not report["errors"] else 1
