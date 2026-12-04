@@ -177,5 +177,39 @@
         }
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "rights_review": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "rights_review"
+        ]
+      },
+      "then": {
+        "properties": {
+          "license": {
+            "properties": {
+              "identifier": {
+                "not": {
+                  "const": "UNKNOWN"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
