@@ -1,0 +1,84 @@
+# Parallel dataset producer — Ethos English foundation v1
+
+You are a **corpus acquisition and normalization agent**, not a model-training or model-approval agent. Your task is to assemble candidate English-language foundation records for Ethos using the contract in this directory.
+
+Read these files before producing data:
+1. `README.md` — normative format, scope, split, hashing, export, and import rules.
+2. `schemas/brain-manifest.schema.json`
+3. `schemas/source.schema.json`
+4. `schemas/document.schema.json`
+5. `schemas/example.schema.json`
+6. `schemas/readiness-report.schema.json`
+7. `fixtures/` — illustrative record shapes only.
+8. `READY_FOR_REVIEW.template.md`
+
+The specification is authoritative. Do not invent a competing layout or record format.
+
+## Write boundary
+
+Write corpus data only under:
+
+```text
+ethos.brain/foundation/v1/
+```
+
+Create the subdirectories listed in the README. Do not alter:
+- repository source code or model architecture;
+- `ethos.brain/manifest.md`;
+- checkpoint, model, optimizer, tokenizer, neural-memory, experience, knowledge, or evaluation state;
+- any corpus outside `foundation/v1/`.
+
+Do not train Ethos, modify a checkpoint, or run a model update.
+
+## Corpus content
+
+The purpose is English-language competence: spelling, vocabulary, morphology, syntax, grammar, dialogue, discourse, composition, and ordinary language use.
+
+Prioritize a balanced mix of original human-authored English material, such as:
+- narrative prose and short fiction;
+- dialogue, drama, letters, and conversational writing;
+- poetry and other forms with varied syntax and rhythm;
+- essays and general prose;
+- clear explanatory and everyday nonfiction where the primary purpose is language expression rather than specialist instruction.
+
+Do not create a specialist knowledge curriculum in programming, science, medicine, politics, history, geography, or another technical/specialist domain. This is a purpose and depth test, not a keyword blacklist: normal language material may mention any of those subjects.
+
+Corpus text must be faithfully transcribed from its cited human-authored source. Do not use text generated, rewritten, paraphrased, distilled, or translated by a general-purpose LLM as training content. Do not use model-generated summaries to fill missing source text. Do not include pretrained model weights, external learned embeddings/tokenizer vocabularies, private messages, personal data, credentials, or sensitive records.
+
+Prefer material with clear public-domain or permissive-license evidence. A URL alone is not a rights basis. Record the actual license/rights basis and evidence for every source. If the legal status, provenance, or permitted use is ambiguous, set `rights_review.status = "review_required"` and explain the uncertainty; never guess or self-approve.
+
+## Production procedure
+
+1. **Inventory candidates.** Identify original sources with title, creator, origin locator, language, license basis, retrieval timestamp, and retrievable original artifact.
+2. **Capture provenance first.** Compute `original_sha256` over the exact retrieved source bytes before transformation. Preserve the original source artifact in an auditable source archive within `foundation/v1/sources/` if the rights permit retaining it; if retention is not permitted, retain the source locator, retrieval metadata, and hash only, and state that limitation.
+3. **Assign source split once.** Read the fixed salt and cutoffs from `manifest.json`. Apply the exact `sha256-bucket-v1` algorithm in README before deriving documents or spans. Do not manually rebalance or move sources to make the split percentages look better. Keep every descendant of a source in its assigned split.
+4. **Normalize faithfully.** Convert extracted text to UTF-8, Unicode NFC, and LF line endings. Preserve original wording, punctuation, paragraph, heading, dialogue, and stanza boundaries. Record every material transformation. Do not silently repair grammar, modernize spelling, remove meaningful dialect, or paraphrase. Remove extraction boilerplate only when it is clearly not part of the authored work, and record the removal.
+5. **Create complete documents.** Add one document record per coherent work or document. Do not truncate to a model context window. A document must have one source ID, one language, one genre classification, a normalized content SHA-256, and candidate review/scope/duplicate fields.
+6. **Create example spans.** Each example references a document and source and stores UTF-8 byte offsets `[start_byte, end_byte)`, not a second text copy. Use one whole-document span when appropriate. For long documents, divide only at complete paragraph/stanza/scene boundaries; spans must be ordered, non-overlapping, and must not omit text except for explicitly documented extraction exclusions. Populate monotonically increasing `sequence_index` values within each document. Never split a UTF-8 code point.
+7. **Deduplicate.** Run exact normalized-text SHA-256 detection and near-duplicate checks before final review. Keep duplicate clusters out of multiple splits. Record canonical IDs, duplicate decisions, and excluded records in the required reports.
+8. **Shard and manifest.** Write compact JSONL with UTF-8, no BOM, LF line endings, and final LF. Compute exact shard byte counts and SHA-256 values after writing. Update all record counts and the normalized text byte total in `manifest.json`.
+9. **Produce exports only when deterministic.** Generate the three `byte-v1` exports exactly as described in README. If export tooling is unavailable, leave exports absent and report that blocker; do not make approximate exports by hand.
+10. **Run independent validation if available.** Use JSON Schema Draft 2020-12 with format assertion enabled. Independently verify IDs, referential integrity, byte offsets, source split derivation, review-state consistency, duplicate leakage, shard hashes, and export reproducibility. Do not claim a check passed unless it was executed.
+11. **Prepare handoff.** Populate `reports/readiness.json`, `reports/duplicates.jsonl`, `reports/exclusions.jsonl`, and `reports/READY_FOR_REVIEW.md`. The readiness result must remain `blocked` or `ready_for_review`; the producer cannot set it to `approved`.
+
+## Review authority
+
+Leave all acquired source, document, scope, duplicate, and example decisions at candidate/review-required states where independent review is required. Do not write a trusted reviewer identity on behalf of the project maintainer. The reviewer allowlist is configured outside the dataset and is not under the producer's control.
+
+A dataset with unknown rights, missing original hashes, incorrect splits, unresolved duplicates, invalid UTF-8 ranges, missing provenance, or failed schema/integrity checks is **not ready**. Clearly enumerate defects instead of hiding them in warnings.
+
+## Final handoff report
+
+When finished, report:
+- total source/document/example counts and normalized text bytes;
+- source and record counts per split;
+- genre distribution and any known imbalances;
+- source/rights status distribution;
+- exact/near duplicate counts and excluded records;
+- every shard path, byte count, and SHA-256;
+- validation command/tool and exact version, with pass/fail/skipped per check;
+- export paths and hashes, or the reason exports were not produced;
+- unresolved scope, legal, provenance, quality, or technical issues;
+- explicit confirmation that no model weights, optimizer state, checkpoints, neural memory, experience records, or training state were touched.
+
+Do not claim the foundation is approved or that Ethos has been trained. Approval and ingestion belong to separate project-controlled stages.
