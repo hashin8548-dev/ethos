@@ -56,7 +56,7 @@ Import is a two-phase operation. The first phase must complete before any code p
 
 The generic no-follow requirement above is security-critical on Windows. Windows reparse points include symbolic links, directory junctions/mount points, and other reparse-point mechanisms; checking only a path string or only the leaf entry is insufficient.
 
-**Preferred implementation when supported:** use Win32 `CreateFile3` with `FILE_FLAG_DISALLOW_PATH_REDIRECTS` for each declared input path. Microsoft documents that this flag prevents path redirection through reparse points or symbolic links; a redirected path fails with `ERROR_PATH_REDIRECTED`. When opening a directory handle, include `FILE_FLAG_BACKUP_SEMANTICS`. Keep the returned handle open and hash/copy bytes from that handle; do not validate by handle and then reopen the path using ordinary path-based I/O.
+**Preferred implementation when supported:** use Win32 `CreateFile3` with `FILE_FLAG_DISALLOW_PATH_REDIRECTS` for each declared input path. Microsoft documents that this flag prevents path redirection through reparse points or symbolic links; a redirected path fails with `ERROR_PATH_REDIRECTED`. When opening a directory handle, include `FILE_FLAG_BACKUP_SEMANTICS`. Open and retain handles for each directory component and each leaf. Query every opened handle with `GetFileInformationByHandleEx(FileAttributeTagInfo)`; reject it if `FileAttributes` contains `FILE_ATTRIBUTE_REPARSE_POINT`, regardless of the `ReparseTag`, so unknown and non-redirecting reparse types are not silently accepted. Keep the returned file handle open and hash/copy bytes from that handle; do not validate by handle and then reopen the path using ordinary path-based I/O.
 
 `CreateFile3` is documented as available on Windows 11 24H2 desktop and Windows Server 2025. The implementation must make this compatibility boundary explicit:
 - If those versions are the minimum supported importer platform, state and enforce that minimum.
@@ -73,6 +73,8 @@ Primary platform references:
 - [CREATEFILE3_EXTENDED_PARAMETERS — FILE_FLAG_DISALLOW_PATH_REDIRECTS and directory handles](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-createfile3_extended_parameters)
 - [Reparse Point Operations — detecting reparse points and FILE_FLAG_OPEN_REPARSE_POINT](https://learn.microsoft.com/en-us/windows/win32/fileio/reparse-point-operations)
 - [GetFinalPathNameByHandleW — resolved path for an open handle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew)
+- [GetFileInformationByHandleEx — query file metadata from an open handle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileinformationbyhandleex)
+- [FILE_ATTRIBUTE_TAG_INFO — file attributes and reparse tag](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_attribute_tag_info)
 
 A proposed derived location is `ethos.brain/imports/foundation/<manifest_sha256>/<reviewer_allowlist_sha256>/`. Both hashes participate in the snapshot identity: the same manifest evaluated against a changed trust allowlist is a distinct admission decision. This is runtime cache/snapshot data, not a new canonical corpus and not model state. If a different location is selected, preserve the same containment, immutability, and atomic-publication properties.
 
