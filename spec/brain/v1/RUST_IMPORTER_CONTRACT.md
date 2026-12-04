@@ -52,6 +52,28 @@ Import is a two-phase operation. The first phase must complete before any code p
 9. On any failure, mark the import blocked, close handles, and remove only the staging directory created by this import attempt. Preserve all pre-existing brain/model state. Emit a machine-readable error report outside model state where possible.
 10. On success, flush staged files and directory metadata, then atomically publish the snapshot by renaming the staging directory into an immutable, content-addressed location keyed by the manifest SHA-256. If that destination already exists, verify it byte-for-byte and reuse it; never overwrite it.
 
+### Windows-specific path-confined I/O
+
+The generic no-follow requirement above is security-critical on Windows. Windows reparse points include symbolic links, directory junctions/mount points, and other reparse-point mechanisms; checking only a path string or only the leaf entry is insufficient.
+
+**Preferred implementation when supported:** use Win32 `CreateFile3` with `FILE_FLAG_DISALLOW_PATH_REDIRECTS` for each declared input path. Microsoft documents that this flag prevents path redirection through reparse points or symbolic links; a redirected path fails with `ERROR_PATH_REDIRECTED`. When opening a directory handle, include `FILE_FLAG_BACKUP_SEMANTICS`. Keep the returned handle open and hash/copy bytes from that handle; do not validate by handle and then reopen the path using ordinary path-based I/O.
+
+`CreateFile3` is documented as available on Windows 11 24H2 desktop and Windows Server 2025. The implementation must make this compatibility boundary explicit:
+- If those versions are the minimum supported importer platform, state and enforce that minimum.
+- If older Windows versions must be supported, detect whether the API is available at runtime. When unavailable, fail closed unless a separately reviewed and tested fallback is implemented.
+- A fallback must open each path component relative to already-open directory handles without following reparse points, retain those handles through enumeration and file copying, and verify the opened objects remain beneath the trusted root. Lexical path checks, a pre-open attribute check, `Path::canonicalize` followed by a fresh open, or `FILE_FLAG_OPEN_REPARSE_POINT` by itself are not sufficient substitutes for the full-path no-redirection guarantee.
+- Treat inability to prove containment on a filesystem, network share, or Windows version as an import blocker, not as permission to downgrade the guarantee.
+
+Use handle-derived identity/final-path queries as additional verification where appropriate, not as a replacement for no-redirection opens. Microsoft documents `GetFinalPathNameByHandleW` for retrieving the resolved path from an already-open file or directory handle. Do not compare path strings alone to establish object identity.
+
+**Windows regression cases** must cover a reparse point at every path depth: leaf symlink, ancestor symlink, directory junction, mounted-folder reparse point, and an unsupported/unknown reparse tag. Also test a concurrent path replacement between enumeration and open, a replacement after the file handle is acquired, and the behavior when `CreateFile3` is unavailable. All redirection cases must fail closed before model/training state is acquired; copied bytes must come from the verified open handles.
+
+Primary platform references:
+- [CreateFile3 — no-redirection behavior, error, and supported Windows versions](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfile3)
+- [CREATEFILE3_EXTENDED_PARAMETERS — FILE_FLAG_DISALLOW_PATH_REDIRECTS and directory handles](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-createfile3_extended_parameters)
+- [Reparse Point Operations — detecting reparse points and FILE_FLAG_OPEN_REPARSE_POINT](https://learn.microsoft.com/en-us/windows/win32/fileio/reparse-point-operations)
+- [GetFinalPathNameByHandleW — resolved path for an open handle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew)
+
 A proposed derived location is `ethos.brain/imports/foundation/<manifest_sha256>/<reviewer_allowlist_sha256>/`. Both hashes participate in the snapshot identity: the same manifest evaluated against a changed trust allowlist is a distinct admission decision. This is runtime cache/snapshot data, not a new canonical corpus and not model state. If a different location is selected, preserve the same containment, immutability, and atomic-publication properties.
 
 ### Phase B — expose read-only dataset views
