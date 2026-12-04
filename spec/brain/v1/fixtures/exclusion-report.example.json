@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "record_type": "document",
+  "record_id": "doc_excluded_0001",
+  "reason_code": "out_of_scope",
+  "rationale": "Illustrative exclusion record.",
+  "reviewer_id": "maintainer-example",
+  "reviewed_at": "2026-12-04T00:00:00Z"
+}
