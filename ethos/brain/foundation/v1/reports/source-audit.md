@@ -15,7 +15,12 @@ Captured originals are exact UTF-8 text files retrieved from pinned third-party 
 | src_pg_001952 | The Yellow Wallpaper | 1952 | train | 52571 | 94506eef155a1207ee2a6d0cd97e56d94ec7267839c5d31597dcd4d754f088bf |
 | src_pg_002945 | Essays: Second Series | 2945 | train | 347343 | f6ced10f7f9616e84e8691c4e45ef72d62b4de53871f1015e7f77d17dae51527 |
 
-## Rights and provenance
+## Official mirror comparison sample
+
+The official Project Gutenberg-hosted mirror index for eBook #11 lists `https://gutenberg.pglaf.org/1/11/11-0.txt` at **151,191 bytes** (directory entry dated 2025-06-27). The retained candidate raw artifact `sources/raw/src_pg_000011.txt` is **174,311 bytes**. The file sizes differ by 23,120 bytes, so this candidate artifact is **not byte-identical** to that currently listed official mirror file. The official mirror page begins with `*** START OF THE PROJECT GUTENBERG EBOOK 11 ***`; the candidate third-party mirror begins with a full title/preamble/license block. This is a concrete source-version/wrapper discrepancy, not a legal conclusion. The captured hash remains correct only for the retained third-party mirror bytes. Reviewer must reconcile content/version and choose an authoritative source before approval.
+
+Sources: [official mirror directory entry](https://gutenberg.pglaf.org/1/11/) and [official mirror text](https://gutenberg.pglaf.org/1/11/11-0.txt).
+
 
 - Rights review: 10 `review_required`; none approved or rejected.
 - Project Gutenberg's U.S.-public-domain framing is not treated as worldwide clearance. Philippine territorial status, author death dates, edition provenance and mirror redistribution rights require independent review.
