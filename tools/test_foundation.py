@@ -359,6 +359,20 @@ class DatasetIntegrationTests(unittest.TestCase):
             self.assertEqual(report["counts"]["documents"], 3)
             self.assertEqual(report["counts"]["examples"], 3)
 
+    def test_candidate_dataset_cannot_write_training_exports(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "foundation" / "v1"
+            make_candidate_dataset(root)
+            audit = foundation.Audit(root, SCHEMA_DIR, trusted={})
+            report = audit.run(write_exports=True)
+            self.assertEqual(report["result"], "ready_for_review")
+            self.assertIn("EXPORT_WRITE_BLOCKED", {item["code"] for item in report["warnings"]})
+            for split in foundation.SPLITS:
+                export = root / "exports" / "byte-v1" / f"{split}.txt"
+                index = root / "exports" / "byte-v1" / f"{split}.index.jsonl"
+                self.assertFalse(export.exists())
+                self.assertFalse(index.exists())
+
     def test_independently_approved_dataset_generates_three_exports(self) -> None:
         trusted = {
             "reviewer-rights": {"rights"},
