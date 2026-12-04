@@ -8,8 +8,10 @@ Read these files before producing data:
 3. `schemas/source.schema.json`
 4. `schemas/document.schema.json`
 5. `schemas/example.schema.json`
-6. `schemas/readiness-report.schema.json`
-7. `fixtures/` — illustrative record shapes only.
+6. `schemas/duplicate-report.schema.json`
+7. `schemas/exclusion-report.schema.json`
+8. `schemas/readiness-report.schema.json`
+9. `fixtures/` — illustrative record shapes only.
 8. `READY_FOR_REVIEW.template.md`
 
 The specification is authoritative. Do not invent a competing layout or record format.
@@ -55,11 +57,11 @@ Prefer material with clear public-domain or permissive-license evidence. A URL a
 4. **Normalize faithfully.** Convert extracted text to UTF-8, Unicode NFC, and LF line endings. Preserve original wording, punctuation, paragraph, heading, dialogue, and stanza boundaries. Record every material transformation. Do not silently repair grammar, modernize spelling, remove meaningful dialect, or paraphrase. Remove extraction boilerplate only when it is clearly not part of the authored work, and record the removal.
 5. **Create complete documents.** Add one document record per coherent work or document. Do not truncate to a model context window. A document must have one source ID, one language, one genre classification, a normalized content SHA-256, and candidate review/scope/duplicate fields.
 6. **Create example spans.** Each example references a document and source and stores UTF-8 byte offsets `[start_byte, end_byte)`, not a second text copy. Use one whole-document span when appropriate. For long documents, divide only at complete paragraph/stanza/scene boundaries; spans must be ordered, non-overlapping, and must not omit text except for explicitly documented extraction exclusions. Populate monotonically increasing `sequence_index` values within each document. Never split a UTF-8 code point.
-7. **Deduplicate.** Run exact normalized-text SHA-256 detection and near-duplicate checks before final review. Keep duplicate clusters out of multiple splits. Record canonical IDs, duplicate decisions, and excluded records in the required reports.
-8. **Shard and manifest.** Write compact JSONL with UTF-8, no BOM, LF line endings, and final LF. Compute exact shard byte counts and SHA-256 values after writing. Update all record counts and the normalized text byte total in `manifest.json`.
+7. **Deduplicate.** Run exact normalized-text SHA-256 detection and near-duplicate checks before final review. Keep duplicate clusters out of multiple splits. Record each reviewed pair in `reports/duplicates.jsonl` following `schemas/duplicate-report.schema.json`; record excluded candidate records in `reports/exclusions.jsonl` following `schemas/exclusion-report.schema.json`. Do not mark a pair resolved or a document unique unless a designated independent reviewer has completed that decision.
+8. **Shard and manifest.** Write compact JSONL with UTF-8, no BOM, LF line endings, and final LF. Compute exact shard byte counts and SHA-256 values after writing. Update all record counts and the normalized text byte total in `manifest.json`. Canonical source/document/example shards must contain at least one row; an empty duplicate or exclusion report is represented by a zero-byte report file.
 9. **Produce exports only when deterministic.** Generate the three `byte-v1` exports exactly as described in README. If export tooling is unavailable, leave exports absent and report that blocker; do not make approximate exports by hand.
-10. **Run independent validation if available.** Use JSON Schema Draft 2020-12 with format assertion enabled. Independently verify IDs, referential integrity, byte offsets, source split derivation, review-state consistency, duplicate leakage, shard hashes, and export reproducibility. Do not claim a check passed unless it was executed.
-11. **Prepare handoff.** Populate `reports/readiness.json`, `reports/duplicates.jsonl`, `reports/exclusions.jsonl`, and `reports/READY_FOR_REVIEW.md`. The readiness result must remain `blocked` or `ready_for_review`; the producer cannot set it to `approved`.
+10. **Run the reference validator.** Install `tools/requirements.txt` dependencies and run the command in README against the external `foundation/v1/` folder, initially without a trusted-reviewer file if you do not hold reviewer authority. Confirm the output is `ready_for_review` with no errors; pending-review warnings are expected. The validator independently checks Draft 2020-12 schemas and format assertions, IDs, referential integrity, byte offsets, source split derivation, review-state consistency, duplicate leakage, shard hashes, and export reproducibility. Do not claim a check passed unless it was executed.
+11. **Prepare handoff.** Populate `reports/duplicates.jsonl`, `reports/exclusions.jsonl`, and `reports/READY_FOR_REVIEW.md`. Run the reference validator to generate `reports/readiness.json`; never hand-author a passing result. The readiness result must remain `blocked` or `ready_for_review`; the producer cannot set it to `approved`. Do not generate non-empty training exports until an independent reviewer has approved the examples and the maintainer-controlled allowlist is available.
 
 ## Review authority
 
