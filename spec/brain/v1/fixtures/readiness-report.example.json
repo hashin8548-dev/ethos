@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "foundation_id": "english-foundation-v1",
+  "result": "blocked",
+  "generated_at": "2026-12-04T00:00:00Z",
+  "validator": {
+    "name": "ethos-foundation-validator",
+    "version": "not-implemented",
+    "implementation_commit": null
+  },
+  "counts": {
+    "sources": 0,
+    "documents": 0,
+    "examples": 0,
+    "errors": 1,
+    "warnings": 0
+  },
+  "checks": [
+    {
+      "check_id": "validator-implementation",
+      "status": "fail",
+      "message": "Runtime validator is not yet implemented.",
+      "records_checked": 0
+    }
+  ],
+  "errors": [
+    {
+      "code": "VALIDATOR_NOT_IMPLEMENTED",
+      "message": "No executable validator is available yet.",
+      "path": null,
+      "record_type": null,
+      "record_id": null
+    }
+  ],
+  "warnings": [],
+  "artifacts": []
+}
