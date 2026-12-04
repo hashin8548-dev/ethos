@@ -3,11 +3,21 @@ name: Foundation contract
 on:
   push:
     paths:
+      - "**.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain"
+      - "rust-toolchain.toml"
       - "spec/brain/v1/**"
       - "tools/**"
       - ".github/workflows/foundation-contract.yml"
   pull_request:
     paths:
+      - "**.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain"
+      - "rust-toolchain.toml"
       - "spec/brain/v1/**"
       - "tools/**"
       - ".github/workflows/foundation-contract.yml"
@@ -34,3 +44,23 @@ jobs:
         run: python -m compileall -q tools
       - name: Validate schemas, fixtures, and validator mechanics
         run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Compile and test canonical Rust source when present
+        if: hashFiles('ethos.rs') != ''
+        shell: bash
+        run: |
+          rustc --version
+          if [[ -f Cargo.toml ]]; then
+            if [[ ! -f Cargo.lock ]]; then
+              echo "ERROR: Cargo.lock is required when Cargo.toml is present." >&2
+              exit 1
+            fi
+            cargo build --locked
+            cargo test --locked
+          else
+            rustc --edition=2021 ethos.rs -o "$RUNNER_TEMP/ethos"
+            rustc --edition=2021 --test ethos.rs -o "$RUNNER_TEMP/ethos-tests"
+            "$RUNNER_TEMP/ethos-tests"
+          fi
+      - name: Report Rust source is not published yet
+        if: hashFiles('ethos.rs') == ''
+        run: echo "SKIP: canonical ethos.rs is not in this revision; Rust build and embedded tests are pending source publication."
