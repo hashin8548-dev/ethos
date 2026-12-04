@@ -223,6 +223,14 @@
               },
               "canonical_document_id": {
                 "type": "null"
+              },
+              "reviewer_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewed_at": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }
