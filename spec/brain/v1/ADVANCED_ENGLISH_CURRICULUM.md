@@ -106,7 +106,14 @@ The following death-year screen is a **starting point for a reviewer**, applying
 | *On the Study of Words* (#6480) | Richard Chenevix Trench died 1886. | 31 Dec 1936 (term expires 1 Jan 1937). | Inspect quotations, cited literary examples, the exact edition, and any editorial additions. |
 | *Logic: Deductive and Inductive* (#18440) | Carveth Read died 1931. | 31 Dec 1981 (term expires 1 Jan 1982). | Logic is a specialist subject; consider only language-rich explanatory portions and inspect quoted material and edition provenance. |
 
-The biography dates are supported by references such as the Oxford Dictionary of National Biography for H. W. Fowler and Herbert Spencer, English Heritage for H. W. Fowler, the University of Victoria's Digital Victorian Periodical Poetry Project for Quiller-Couch and Trench, Westminster Abbey for Trench, and the 1931 *Nature* obituary for Carveth Read. These identify the authors, not every rights holder in the acquired files.
+The biography dates are supported by:
+- [Oxford Dictionary of National Biography: H. W. Fowler](https://academic.oup.com/oxford-dictionary-of-national-biography/reference/63486/reference-article-abstract/580462065) and [English Heritage's H. W. Fowler biography](https://www.english-heritage.org.uk/visit/blue-plaques/henry-watson-fowler/); [Francis George Fowler biographical record](https://www.encyclopedia.com/reference/encyclopedias-almanacs-transcripts-and-maps/fowler-henry-watson).
+- [University of Victoria: Arthur Quiller-Couch](https://dvpp.uvic.ca/quil2.html).
+- [Oxford Dictionary of National Biography: Herbert Spencer](https://academic.oup.com/oxford-dictionary-of-national-biography/reference/63486/reference-article-abstract/582787423).
+- [Westminster Abbey: Richard Chenevix Trench](https://www.westminster-abbey.org/abbey-commemorations/commemorations/richard-chenevix-trench) and [Oxford English Dictionary history project: Trench](https://oed.hertford.ox.ac.uk/whos-who/trench-r-c/).
+- [*Nature* obituary: Prof. Carveth Read (1931)](https://www.nature.com/articles/1281067a0).
+
+These sources identify the authors and death dates, not every rights holder in the acquired files.
 
 Even where the underlying authorial work appears to be out of term, separately protected introductions, editorial notes, illustrations, translations, transcriptions, annotations, later additions, and quoted works may carry distinct rights. Project Gutenberg's US public-domain designation is not the basis of this Philippine term screen. A trusted reviewer must examine the exact original artifact, confirm the authorship and edition, identify excluded or separately protected elements, and record an evidence-backed disposition. Do not change any source to approved based on this table.
 
