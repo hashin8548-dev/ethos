@@ -48,6 +48,27 @@ These proportions are not equivalent to the profile's target shares for expositi
 
 The count includes `src_pg_000289` (58,703 word units), whose source identity is unresolved: its retained raw header identifies Project Gutenberg eBook #27805, while the record is keyed as #289. This is a blocking provenance issue already documented in [source-audit.md](source-audit.md). Consequently, the full 225,808-word count is an inventory of current candidate records, not a verified or training-eligible volume. Excluding that unresolved record leaves 167,105 measured word units, still with all remaining source-rights and content reviews pending.
 
+### Sensitivity view excluding the unresolved source record
+
+If \`src_pg_000289\` is withheld pending the source-ID/edition decision, the remaining 167,105 measured train word units comprise:
+
+| Descriptive genre | Word units | Share of remaining count |
+|---|---:|---:|
+| Narrative prose (four works) | 86,779 | 51.93% |
+| Drama/dialogue (one play) | 20,733 | 12.41% |
+| Poetry (one poem) | 1,075 | 0.64% |
+| Essay collection (one work) | 58,518 | 35.02% |
+| **Total** | **167,105** | **100.00%** |
+
+This is a sensitivity calculation over the existing count table, not an independently measured alternative dataset. It shows that excluding the disputed narrative source reduces the narrative share, but the essay contribution remains concentrated in one historical collection.
+
+### Limited content sample: Emerson's "The Poet"
+
+A read-only inspection of the opening of the retained train source \`src_pg_002945\` shows a genuinely concept-rich prose sample: it contrasts external aesthetic taste with character and conduct; discusses the dependence of form upon soul and material form upon thought/volition; distinguishes merely collecting observations from expressing experience; and uses analogies involving fire, a river and the relation between a person and their expression. This is positive evidence that **this opening passage** contains semantic distinctions, conceptual relations, analogy and sustained explanatory prose.
+
+This is only a qualitative sample of one essay opening. It does not establish the coverage of the whole 58,518-word collection or the full training corpus. The prose also expresses historical philosophical and religious assumptions; reviewers must treat those as authored content rather than verified modern facts. No section-level coverage labels or selection decisions were made from this sample.
+
+
 All eight training sources still have `rights_review.status = review_required`. This report does not approve the source, edition, scope, document, examples or manifest.
 
 ## Decision
