@@ -13,6 +13,16 @@ A preliminary **train-only genre inventory** is now recorded in [curriculum-scre
 
 The validator's `ready_for_review` result checks data structure and integrity; it does not establish curriculum fit or independently approve scope. Keep all scope approvals pending. Do not retrofit curriculum labels, generate new examples, export, fit the tokenizer, import or train until the profile and source selection have been reviewed. The v1 JSONL schema has no curriculum-profile field; do not add ad hoc properties to the manifest or records.
 
+## Latest CI revalidation
+
+The latest documentation/profile revision was revalidated in GitHub Actions [run #63](https://github.com/hashin8548-dev/ethos/actions/runs/47478545168) on commit `b5ac7c21fae48beb800234ad2db00ec9c33a52a8`:
+
+- 26 Python tests passed and the one-Rust-source boundary guard passed.
+- Candidate validator returned `ready_for_review`, 10 sources / 10 documents / 225 examples, zero errors, 270 warnings, and an empty export-artifact list.
+- The workflow explicitly skipped Rust compilation/tests because canonical root `ethos.rs` is still absent from the remote repository.
+
+This is candidate structure/integrity validation only. It does not approve advanced-English scope, rights, source fidelity or trainer split isolation.
+
 ## Official validation
 
 The reference validator ran in GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47380727239) on commit `74d2c2377503ec521164f20de98ecce2d3a3b3a0`.
