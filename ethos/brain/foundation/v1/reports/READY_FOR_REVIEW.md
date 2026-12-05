@@ -73,6 +73,12 @@ GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47
 - The official validator reported zero errors and 270 warnings; this does not establish legal rights or human content approval.
 - No exports, training or model-state changes occurred.
 
+## Train-only passage-review locator matrix
+
+A separate [v2 passage-review protocol](passage-review.train-only.md) and [CSV locator matrix](passage-review.train-only.csv) are available for advanced-English passage review. The matrix contains 152 high-cue retrieval rows and 64 deterministic low-cue controls (eight from each of the eight train sources). It uses only source/document shard rows 1 and 4–10 and verifies train split inheritance. Validation row 2 and sealed-test row 3 were not fetched.
+
+This is not a reconstruction of the earlier 101-candidate queue: that report retained aggregate counts but no exact paragraph locator list or complete regex lexicon. The v2 queue is separately defined. Each row points to a document content hash and paragraph ordinal; no paragraph text is duplicated in the CSV and all human decision fields remain pending/blank. This matrix does not approve source rights, curriculum scope, passage fidelity, examples or the manifest. The #289/#27805 source identity defect remains blocking.
+
 ## Requested reviewer action
 
 1. Verify each retained mirror copy against the corresponding official Project Gutenberg download and record any byte/version differences.
