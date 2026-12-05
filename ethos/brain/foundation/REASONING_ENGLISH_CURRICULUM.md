@@ -32,6 +32,26 @@ CC BY 4.0 permits reproduction and sharing, and adaptation, subject to its condi
 
 These are source-page metadata checks only. No exact original text bytes have been acquired, compared, hashed or retained for these four modern candidates. No chapter or asset has been independently rights- or scope-approved. In particular, the fact that a publisher page displays "CC BY 4.0" is not itself a completed Ethos source admission.
 
+## Additional English-composition sources and exclusions — 2026-12-04
+
+The following sources were examined as possible complements. They are not admitted to the four-item shortlist above:
+
+| Work | Observed source-page evidence | Current disposition |
+|---|---|---|
+| [The Word on College Reading and Writing](https://ecampusontario.pressbooks.pub/wordcollegerw/front-matter/introduction/) | The book's own Pressbooks introduction identifies five authors and states CC BY-NC 4.0 except where otherwise noted. A BCcampus catalogue record describes it as CC BY 4.0 except where otherwise noted. | **Hold / rights discrepancy.** Do not rely on the more permissive catalogue metadata until the publisher and rights holders reconcile the exact version and license. Its English-composition coverage may be relevant, but no text has been captured. |
+| [English Composition I: Rhetorical Methods-Based (Lumen) — LibreTexts copy](https://human.libretexts.org/Bookshelves/Composition/Introductory_Composition/Book%3A_English_Composition_I%3A_Rhetorical_MethodsBased_%28Lumen%29) | Its LibreTexts title page identifies Lumen Learning and CC BY 4.0. The current original Lumen course URL redirects to a QuillBot course page which describes itself as a rewritten summary and states that it includes third-party copyrighted and openly licensed material. At least one LibreTexts chapter shows multiple upstream licenses, including CC BY-SA and CC BY-NC-SA sources. | **Conditional, page-by-page only.** The redirected QuillBot page is not a source artifact. A particular LibreTexts page may be considered only after its exact author, upstream source, license, exceptions and embedded assets are traced; do not infer the whole book is uniformly CC BY 4.0. |
+| [Composing Ourselves and Our World](https://pressbooks.pub/composingourselvesandourworld/) | The Pressbooks book record identifies authors Elizabeth Burrows, Heath Fowler, Angela Fowler and Amy Locklear, with editor Josh Hill, and gives an overall CC BY-NC 4.0 license except where otherwise noted. Its introduction labels original content CC BY 4.0 but separately identifies an adapted section from *Writing for Success* as CC BY-NC-SA 4.0. | **Not a default candidate.** Non-commercial restrictions and mixed chapter/asset licensing need rights-holder resolution before use in a project that may later be distributed commercially. |
+| [High-Intermediate Academic Grammar for ESL Students](https://human.libretexts.org/Bookshelves/Languages/English_as_a_Second_Language/High-Intermediate_Academic_Grammar_for_ESL_Students_%28Al_Haider%29) | LibreTexts identifies Rebecca Al Haider and CC BY 4.0, but the three principal units are Psychology, American History and Lifespan. | **Out of scope as a whole-work source.** The topical structure makes it a poor fit for the English-only foundation. Do not ingest those specialist units merely because grammar is the instructional objective. |
+| [Writing Guide with Handbook](https://openstax.org/books/writing-guide/pages/preface) | The current OpenStax preface identifies CC BY-NC-SA 4.0, and the book's Chapter 1 reuse notice explicitly says the text may not be used for LLM training or ingested into generative-AI offerings without prior written permission. | **Exclude unless prior written permission is obtained.** Do not treat the general Creative Commons label as overriding the specific AI-training restriction or the non-commercial/share-alike conditions. |
+
+The licence distinctions above are grounded in the current publisher/platform pages, but do not replace a review of the exact retained bytes and rights-holder authority. In particular:
+- The [CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/deed.en) requires appropriate attribution, a license link, and an indication of modifications; it does not imply endorsement. The [legal code](https://creativecommons.org/licenses/by/4.0/legalcode.en) describes the permission to reproduce/share and adapt licensed material, while other rights and separately credited works may remain outside the grant.
+- Do not combine content under incompatible terms into one unattributed source. Keep work, chapter and embedded-asset provenance separable; a work-level label is insufficient where chapters or images have different rightsholders or licenses.
+- A license permitting some reuse is not automatic confirmation that the exact source was authored/authorized by the licensor, nor that it covers all media and third-party inclusions. Preserve every exception and review decision.
+
+No additional source bytes have been downloaded, normalized, hashed, or admitted. The above are discovery and rights-risk findings only.
+
+
 
 ## Selection guidance
 
