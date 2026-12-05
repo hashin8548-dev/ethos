@@ -34,20 +34,25 @@ Do not train Ethos, modify a checkpoint, or run a model update.
 
 ## Corpus content
 
-The purpose is English-language competence: spelling, vocabulary, morphology, syntax, grammar, dialogue, discourse, composition, and ordinary language use.
+Before selecting sources, read [ADVANCED_ENGLISH_CURRICULUM.md](ADVANCED_ENGLISH_CURRICULUM.md). The target is advanced, concept-rich English: naturally authored prose that represents precise meanings, distinguishes related concepts, explains relations, develops arguments and maintains long-range discourse coherence. The profile is an acquisition/scope policy, not a script, artificial language, manually imposed ontology or supervised reasoning-label set.
 
-Prioritize a balanced mix of original human-authored English material, such as:
-- narrative prose and short fiction;
-- dialogue, drama, letters, and conversational writing;
-- poetry and other forms with varied syntax and rhythm;
-- essays and general prose;
-- clear explanatory and everyday nonfiction where the primary purpose is language expression rather than specialist instruction.
+Prioritize original human-authored sources that contribute:
+- definitions, boundaries, examples/non-examples, lexical distinctions and category membership;
+- comparison, contrast, classification, part/whole, dependency, sequence, temporal/spatial and cause/consequence relations;
+- natural English using negation, quantifiers, modifiers, conditionals, modality, reference and scope;
+- multi-paragraph explanation, argument, evidence, assumption, uncertainty, counterexample, qualification and revision;
+- rhetoric, usage, semantics, style and composition;
+- complementary narrative, dialogue, letters, description, poetry and figurative language for register and expressive variety.
 
-Do not create a specialist knowledge curriculum in programming, science, medicine, politics, history, geography, or another technical/specialist domain. This is a purpose and depth test, not a keyword blacklist: normal language material may mention any of those subjects.
+Do not select a work merely because it is a famous classic, long, difficult or lexically ornate. Literary sources are useful complements, but a corpus dominated by narrative paragraphs does not satisfy the advanced-English profile. Rank sources by purpose fit and the new language/discourse coverage they contribute. Use the provisional train-split balance in the curriculum profile as a review starting point, not as a rigid source quota.
 
-Corpus text must be faithfully transcribed from its cited human-authored source. Do not use text generated, rewritten, paraphrased, distilled, or translated by a general-purpose LLM as training content. Do not use model-generated summaries to fill missing source text. Do not include pretrained model weights, external learned embeddings/tokenizer vocabularies, private messages, personal data, credentials, or sensitive records.
+Do not create a broad specialist knowledge curriculum in programming, science, medicine, politics, history, geography, law or another technical/specialist domain. Language-centered works on English usage, semantics, rhetoric or argument may be in scope when their primary contribution is advanced English discourse and their specialist material remains proportionate. This is a purpose and depth test, not a keyword blacklist: normal language material may mention other subjects.
 
-Prefer material with clear public-domain or permissive-license evidence. A URL alone is not a rights basis. Record the actual license/rights basis and evidence for every source. If the legal status, provenance, or permitted use is ambiguous, set `rights_review.status = "review_required"` and explain the uncertainty; never guess or self-approve.
+Corpus text must be faithfully transcribed from its cited human-authored source. Do not use text generated, rewritten, paraphrased, distilled, summarized or translated by a general-purpose LLM as training content. Do not use model-generated summaries to fill missing source text. Do not include pretrained model weights, external learned embeddings/tokenizer vocabularies, private messages, personal data, credentials or sensitive records.
+
+Curriculum coverage tags, if used in a reviewer worksheet, are audit metadata only. Do not add undeclared properties to the v1 JSONL records, feed tags to the model, or treat tags as knowledge the model has learned. Do not use validation or sealed-test content to tune the training curriculum, select training sources/examples, alter target shares or fit the tokenizer. Keep test text sealed through curriculum design and model selection.
+
+Prefer material with clear public-domain or permissive-license evidence. A URL alone is not a rights basis. Record the actual license/rights basis and evidence for every source. Project Gutenberg's U.S. public-domain notice is not worldwide clearance. Check local law, authorship (including joint authors), exact edition, editorial material, transcription and redistribution rights. If the legal status, provenance or permitted use is ambiguous, set `rights_review.status = "review_required"` and explain the uncertainty; never guess or self-approve.
 
 ## Production procedure
 
