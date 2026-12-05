@@ -5,6 +5,12 @@ Candidate-only dataset staged in the repository-local path explicitly requested 
 Inventory: 10 sources, 10 documents, 225 paragraph/stanza-aligned examples, 1,710,575 normalized UTF-8 bytes.
 Source splits: train 8, validation 1, test 1; example splits: train 168, validation 33, test 24.
 
+## Curriculum alignment
+
+This candidate was assembled under the earlier broad literary/expressive English scope. The project now has a more demanding proposal, [advanced-english-semantics-v1](../../../../spec/brain/v1/ADVANCED_ENGLISH_CURRICULUM.md), emphasizing definitions, distinctions, conceptual relations, compositional meaning, explanation, argument and discourse coherence while retaining natural narrative and dialogue. The current ten-source candidate has **not** been audited against that profile. Its mix of literary prose, drama, essay and poetry is not evidence that the target coverage is present.
+
+The validator's `ready_for_review` result checks data structure and integrity; it does not establish curriculum fit or independently approve scope. Keep all scope approvals pending. Do not retrofit curriculum labels, generate new examples, export, fit the tokenizer, import or train until the profile and source selection have been reviewed. The v1 JSONL schema has no curriculum-profile field; do not add ad hoc properties to the manifest or records.
+
 ## Official validation
 
 The reference validator ran in GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47380727239) on commit `74d2c2377503ec521164f20de98ecce2d3a3b3a0`.
