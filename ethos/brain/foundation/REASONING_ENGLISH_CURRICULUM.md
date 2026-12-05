@@ -2,7 +2,7 @@
 
 **Status:** discovery shortlist only; not downloaded, independently reviewed, approved, or admitted to a dataset.
 
-**Governing curriculum:** [Advanced English curriculum profile v1](../../../../spec/brain/v1/ADVANCED_ENGLISH_CURRICULUM.md). That profile defines the actual scope, selection rubric, content balance, rights protocol, evaluation expectations and the treatment of the existing v1 pilot. This note does not establish a competing curriculum or change the v1 schemas.
+**Governing curriculum:** [Advanced English curriculum profile v1](../../../spec/brain/v1/ADVANCED_ENGLISH_CURRICULUM.md). That profile defines the actual scope, selection rubric, content balance, rights protocol, evaluation expectations and the treatment of the existing v1 pilot. This note does not establish a competing curriculum or change the v1 schemas.
 
 ## Why these candidates are listed
 
