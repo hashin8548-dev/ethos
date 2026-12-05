@@ -94,6 +94,23 @@ These are **catalogue-discovery candidates only**. They have not been downloaded
 
 Possible later or limited supplements—not core admissions—include [How We Think, John Dewey, eBook 37423](https://www.gutenberg.org/ebooks/37423), which is more directly educational/psychological, and [The Game of Logic, Lewis Carroll, eBook 4763](https://www.gutenberg.org/ebooks/4763), which uses accessible prose and formal diagrams but is primarily an introductory logic game. Include either only if a train-only coverage audit identifies a concrete gap and independent scope review finds it proportionate.
 
+### Preliminary author-term indicators for Philippine review
+
+The following death-year screen is a **starting point for a reviewer**, applying the general life-plus-50-year rule in Republic Act No. 8293, sections 213–214. The approximate expiry assumes the named author(s) and ordinary term apply, with the term calculated from 1 January of the year following death. It is not a legal determination for any retained eBook artifact.
+
+| Candidate | Author death evidence | Illustrative ordinary term endpoint under PH life-plus-50 rule | Critical qualification |
+|---|---|---|---|
+| *The King's English* (#75439) | F. G. Fowler died 1918; H. W. Fowler died 1933. | If treated as a joint work, the last-surviving-author calculation would run to 31 Dec 1983 (term expires 1 Jan 1984). | Confirm the exact 1924 second-edition title page and authorship/edition history. Inspect prefatory matter, changes made for the second edition, quotations, and separately authored material. |
+| *On the Art of Writing* (#17470) | Arthur Quiller-Couch died 1944. | 31 Dec 1994 (term expires 1 Jan 1995). | Verify the exact lecture/edition text and any later editorial matter, quotations, or illustrations. |
+| *The Philosophy of Style* (#5849) | Herbert Spencer died 1903. | 31 Dec 1953 (term expires 1 Jan 1954). | Inspect quotations and cited extracts from other authors; their rights do not automatically follow Spencer's term. |
+| *On the Study of Words* (#6480) | Richard Chenevix Trench died 1886. | 31 Dec 1936 (term expires 1 Jan 1937). | Inspect quotations, cited literary examples, the exact edition, and any editorial additions. |
+| *Logic: Deductive and Inductive* (#18440) | Carveth Read died 1931. | 31 Dec 1981 (term expires 1 Jan 1982). | Logic is a specialist subject; consider only language-rich explanatory portions and inspect quoted material and edition provenance. |
+
+The biography dates are supported by references such as the Oxford Dictionary of National Biography for H. W. Fowler and Herbert Spencer, English Heritage for H. W. Fowler, the University of Victoria's Digital Victorian Periodical Poetry Project for Quiller-Couch and Trench, Westminster Abbey for Trench, and the 1931 *Nature* obituary for Carveth Read. These identify the authors, not every rights holder in the acquired files.
+
+Even where the underlying authorial work appears to be out of term, separately protected introductions, editorial notes, illustrations, translations, transcriptions, annotations, later additions, and quoted works may carry distinct rights. Project Gutenberg's US public-domain designation is not the basis of this Philippine term screen. A trusted reviewer must examine the exact original artifact, confirm the authorship and edition, identify excluded or separately protected elements, and record an evidence-backed disposition. Do not change any source to approved based on this table.
+
+
 The current Project Gutenberg records provide useful discovery metadata: for example, The King's English catalogue identifies its authors, 1924 second edition, English language and usage subject; its text contents include vocabulary, concrete and abstract expression, syntax, conditional clauses and stylistic devices. On the Art of Writing is classified under English rhetoric and style. The Philosophy of Style is organized around word use, sentence structure, figures, climax, antithesis and variety. Logic: Deductive and Inductive is explicitly catalogued as a work on logic. These are fit signals, not source-integrity or rights approvals.
 
 ## 7. Acquisition and rights protocol
