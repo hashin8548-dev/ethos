@@ -69,6 +69,7 @@ GitHub Actions [run #34](https://github.com/hashin8548-dev/ethos/actions/runs/47
 - The A Christmas Carol mirror omits the standard start/license preamble and needs source-chain/edition investigation.
 - All independent rights and quality reviews remain pending; no trusted reviewer identities were asserted.
 - The 10-source split is small (8 train, 1 validation, 1 test); it is not statistically robust.
+- The new curriculum profile proposal `advanced-english-semantics-v1` is defined in [ADVANCED_ENGLISH_CURRICULUM.md](../../../../spec/brain/v1/ADVANCED_ENGLISH_CURRICULUM.md). This candidate was assembled under the earlier broad literary/expressive scope and has not been assessed against the new profile. Its `ready_for_review` validator result is structural/integrity validation, not evidence of advanced-English curriculum coverage or scope approval. Keep scope approvals pending; do not retrofit ad hoc curriculum tags into the v1 JSONL schema.
 - The official validator reported zero errors and 270 warnings; this does not establish legal rights or human content approval.
 - No exports, training or model-state changes occurred.
 
